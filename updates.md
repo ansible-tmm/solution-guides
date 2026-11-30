@@ -9,7 +9,7 @@ permalink: /updates/
 </div>
 
 <!-- BEGIN:AUTO-UPDATES -->
-*Rolling window: 2026-10-24 to 2026-11-23. Regenerated weekly from git history.*
+*Rolling window: 2026-10-31 to 2026-11-30. Regenerated weekly from git history.*
 
 ### New guides
 
@@ -52,7 +52,7 @@ permalink: /updates/
 - [Automated vulnerability remediation with Lightwell and Ansible]({{ "/README-AAP-LightWell-AO" | relative_url }}): Add Lightwell CI/CD Arcade demo to vulnerability remediation guide
 - [PostgreSQL Autovacuum Tuning Guide for Ansible Automation Platform]({{ "/README-AAP-PostgreSQL-Autovacuum-Tuning" | relative_url }}): Fix root-relative home link in Autovacuum guide. (#105)
 - [Event-Driven Remediation with Azure Service Bus and Ansible]({{ "/README-AIOps-Azure-Service-Bus" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
-- [LogicMonitor + Ansible Automation Platform: AIOps Solution Guide]({{ "/README-AIOps-LogicMonitor" | relative_url }}): docs: remove WIP banner from LogicMonitor guide
+- [LogicMonitor + Ansible Automation Platform: AIOps Solution Guide]({{ "/README-AIOps-LogicMonitor" | relative_url }}): docs: rename CyberArk vault example to Idira
 - [ServiceNow ITSM automation with Ansible]({{ "/README-AIOps-ServiceNow" | relative_url }}): Merge ServiceNow ITSM enrichment and LEAP+MCP into one Solution Guide
 - [AIOps with Splunk and Event-Driven Ansible]({{ "/README-AIOps-Splunk-ITSI" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
 - [Incident and Ticket Enrichment]({{ "/README-AIOps-Use-Case-01-Incident-Ticket-Enrichment" | relative_url }}): Fix RHAIIS product link in Incident Ticket Enrichment. (#113)
@@ -81,7 +81,7 @@ permalink: /updates/
 - [Using Event-Driven Ansible to Consume OpenShift API Resources With Kafka]({{ "/README-OpenShift-EDA-Kafka" | relative_url }}): Revert accidental merge of outdated main history.
 - [RHEL Patching with Red Hat Lightspeed and Ansible MCP Server]({{ "/README-Patching-RHEL" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
 - [AIOps with AWS SQS and Event-Driven Ansible]({{ "/README-SQS" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
-- [RHEL 9 STIG and CIS compliance scanning with Ansible]({{ "/README-STIG-CIS-compliance" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
+- [RHEL 9 STIG and CIS compliance scanning with Ansible]({{ "/README-STIG-CIS-compliance" | relative_url }}): Fix STIG guide page metadata
 - [Proactive Vulnerability Remediation with Satellite, Event-Driven Ansible, and Lightspeed On-Premises]({{ "/README-Satellite-CVE-Remediation" | relative_url }}): Drop Related Guides from Solution and Implementation Guides
 - [ServiceNow ITSM]({{ "/README-ServiceNow-ITSM" | relative_url }}): Merge ServiceNow ITSM enrichment and LEAP+MCP into one Solution Guide
 - [Zero Trust Architecture infrastructure with Ansible Automation Platform]({{ "/README-ZTA-with-AAP" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
