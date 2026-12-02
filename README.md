@@ -9,6 +9,7 @@ Solution guides for AI-driven automation with Ansible Automation Platform.
 |----------------|-------|----------------|
 | AIOps automation with Ansible | [README-AIOps.md](README-AIOps.md) (includes [six use cases](README-AIOps.md#common-aiops-use-cases); ticket enrichment depth in [Use case 1 appendix](README-AIOps-Use-Case-01-Incident-Ticket-Enrichment.md)) | [access.redhat.com](https://access.redhat.com/articles/7119667) |
 | AIOps with Splunk and Event-Driven Ansible | [README-AIOps-Splunk-ITSI.md](README-AIOps-Splunk-ITSI.md) | |
+| Automated Incident Remediation with Dynatrace and Event-Driven Ansible | [README-Dynatrace-AIOps.md](README-Dynatrace-AIOps.md) | |
 | AIOps with AWS SQS and Event-Driven Ansible | [README-SQS.md](README-SQS.md) | |
 | AI Infrastructure automation with Ansible | [README-IA.md](README-IA.md) | [access.redhat.com](https://access.redhat.com/articles/7118390) |
 | Configuring Ansible Lightspeed intelligent assistant with Red Hat AI Inference Server on RHEL | | [access.redhat.com](https://access.redhat.com/articles/7130595) |

@@ -363,6 +363,17 @@
       "redirects_to": null
     },
     {
+      "slug": "README-Dynatrace-AIOps",
+      "path": "README-Dynatrace-AIOps.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Dynatrace-AIOps",
+      "status": "wip",
+      "type": "solution",
+      "owner": null,
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
       "slug": "README-Gluware-Network-Automation",
       "path": "README-Gluware-Network-Automation.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-Gluware-Network-Automation",
