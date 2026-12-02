@@ -36,6 +36,10 @@ Foundational guides may list `children` (use-case deep dives). Each child also h
 
 Each non-redirect entry has an `owner` (GitHub login). Owners are seeded from the git author who added the file and may be changed by hand in `guides-catalog.json` at any time.
 
+## Auto-refresh (CI)
+
+On `main`, GitHub Actions regenerates `guides-catalog.json` when [`index.md`](index.md) catalog cards or `README*.md` guide files change (and on a weekly schedule / manual `workflow_dispatch`). The job uses `--keep-owners`, so hand-edited owners are preserved; new guides still get a git-seeded owner. The bot commits only when the guide list actually changes (`chore: refresh guides-catalog.json`).
+
 ## Regenerating
 
 ```bash
@@ -45,4 +49,4 @@ python3 scripts/generate-guides-catalog.py --keep-owners
 python3 scripts/check-guides-catalog.py
 ```
 
-Keep [`index.md`](index.md) catalog card `published` / `wip` tags aligned with this file. CI validates that sync.
+Keep [`index.md`](index.md) catalog card `published` / `wip` tags aligned with this file. CI validates that sync and auto-refreshes the JSON on `main` as described above.

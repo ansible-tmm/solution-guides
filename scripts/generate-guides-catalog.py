@@ -343,9 +343,19 @@ def main() -> None:
     order = {"published": 0, "wip": 1, "redirect": 2, "meta": 3}
     guides.sort(key=lambda g: (order.get(g["status"], 9), g["slug"]))
 
+    previous: dict | None = None
+    if OUT.exists():
+        previous = json.loads(OUT.read_text())
+
+    # Keep generated date stable when the guides payload is unchanged so
+    # scheduled CI does not create no-op commits.
+    generated = str(date.today())
+    if previous is not None and previous.get("guides") == guides:
+        generated = previous.get("generated", generated)
+
     catalog = {
         "version": 1,
-        "generated": str(date.today()),
+        "generated": generated,
         "base_url": BASE_URL,
         "ingestion": {
             "include": ["published"],
@@ -360,7 +370,11 @@ def main() -> None:
 
     OUT.write_text(json.dumps(catalog, indent=2) + "\n")
     counts = Counter(g["status"] for g in guides)
-    print(f"Wrote {OUT.relative_to(ROOT)} ({len(guides)} entries) {dict(counts)}")
+    changed = previous is None or previous != catalog
+    print(
+        f"Wrote {OUT.relative_to(ROOT)} ({len(guides)} entries) {dict(counts)}"
+        f"{'' if changed else ' (unchanged)'}"
+    )
 
 
 if __name__ == "__main__":
