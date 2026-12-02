@@ -35,6 +35,7 @@ Solution guides for AI-driven automation with Ansible Automation Platform.
 | [Best Practices for Writing Solution Guides](README-best-practices.md) | Framework, checklists, and track-aware quality scoring for solution guides. |
 | [Best Practices for Writing Implementation Guides](README-best-practices-implementation.md) | Framework, checklists, and quality scoring for implementation guides. |
 | [Guide Reviews](reviews.md) | Scored reviews for published solution and implementation guides. |
+| [Guides catalog (RAG)](guides-catalog.md) | Machine-readable published/WIP inventory (`guides-catalog.json`) for downstream ingestion. |
 
 ## License
 
