@@ -24,7 +24,7 @@
 
 ## Overview
 
-Dynatrace detects problems with causal precision. It identifies not just that a service degraded, but which entity caused it, which dependencies are affected, and how severe the business impact is. Detection is only half the job. In most organizations the response to a Dynatrace problem is still a page to an on-call engineer who reads the root cause, opens a playbook, and runs the same remediation they ran last month.
+When a service degrades, Dynatrace does not just report that something is wrong. It correlates the symptoms across the dependency map and names the single entity that caused them, which services are affected downstream, and how severe the impact is. Detection is only half the job. In most organizations the response to a Dynatrace problem is still a page to an on-call engineer who reads the root cause, opens a playbook, and runs the same remediation they ran last month.
 
 That remediation usually already exists as Ansible automation. Service restarts, connection-pool recycling, log reclamation, and patch runs are built by the teams who own the infrastructure, reviewed through pull requests, and promoted through change management. Event-Driven Ansible turns that existing library into a **governed remediation layer that Dynatrace can trigger directly**. A rulebook matches the problem to the right job template, automation controller executes it with full RBAC and credential isolation, and the result is posted back onto the Dynatrace problem timeline.
 
@@ -62,11 +62,13 @@ Enterprises have already invested heavily in Ansible automation. The challenge i
 - **Grail and DQL** store and query observability data, so a workflow can enrich a problem with log or metric context before handing it to automation.
 - **AutomationEngine and Workflows** orchestrate what happens after detection, including the Red Hat Ansible actions this guide uses.
 
-A note on naming you will meet in configuration: Dynatrace Intelligence is the current name for what was previously branded Davis AI, and **Davis** still appears throughout APIs, token scopes, Grail fields, and workflow filters such as `event.kind == "DAVIS_PROBLEM"`. Treat the two as the same thing.
+> **Note:** You will still see "Davis" in configuration.
+>
+> Dynatrace Intelligence is the current name for what was previously branded Davis AI. **Davis** remains in place throughout APIs, token scopes, Grail fields, and workflow filters such as `event.kind == "DAVIS_PROBLEM"`.
 
 ### Why Dynatrace and Event-Driven Ansible fit together
 
-Dynatrace answers *what broke, why, and how much it matters*. Event-Driven Ansible answers *which trusted automation responds, and under what guardrails*. Neither has to take on the other's job.
+Dynatrace answers *what broke, why, and its severity*. Event-Driven Ansible answers *which trusted automation responds, and under what guardrails*.
 
 That split matters for governance. Dynatrace is not given credentials to your fleet, and it never executes anything on a managed host. It emits a structured event. Everything that touches production runs inside automation controller under its existing RBAC model, using credentials Dynatrace never sees. An auditor reviewing an automated remediation sees exactly the same evidence trail as for an operator-initiated job.
 
@@ -138,10 +140,18 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Technical Requirements
 
-- Python >= 3.9
-- Ansible Core >= 2.15.0
-- `aiohttp` (dependency of the `dynatrace.event_driven_ansible` source plugins)
-- Network reachability from Dynatrace SaaS to the AAP gateway, or an EdgeConnect deployment (~1 GB RAM, 1 CPU)
+Ansible Automation Platform supplies the entire runtime for this solution. Event-Driven Ansible controller, automation controller, and the supported decision and execution environments all ship with the platform subscription, so there is no separate Ansible runtime to install, patch, or support.
+
+The component versions below are listed for completeness. The Red Hat base images already satisfy them, and they only become something you handle directly when you build the custom decision environment in Step 8.
+
+| Component | Version | Where it comes from |
+|-----------|---------|---------------------|
+| Ansible Automation Platform | 2.5+ | The platform this solution runs on |
+| ansible-core | 2.15+ | Supplied by the AAP decision and execution environments |
+| Python | 3.9+ | Supplied by the Red Hat base images |
+| `aiohttp` | Current | Added when building the custom decision environment, for the Dynatrace source plugins |
+
+Networking: Path A needs Dynatrace SaaS to reach the AAP gateway, either directly or through EdgeConnect. Path B needs only outbound access from Event-Driven Ansible to your Dynatrace tenant.
 
 **Operational Impact:** Medium. Remediation playbooks modify running production services. Validate every job template in a non-production environment, and keep approval gates in place until a pattern has proven itself.
 
@@ -945,7 +955,7 @@ Connecting Dynatrace to Event-Driven Ansible turns an existing automation librar
 - **MTTR reduction**: automated response compresses resolution from hours of triage, handoff, and manual execution into minutes of detect, route, fix, verify
 - **Consistency**: the same problem triggers the same RBAC-scoped job template regardless of who is on call
 - **Alert fatigue reduction**: rulebook conditions absorb the recurring, well-understood problems so only novel ones escalate
-- **Causal precision**: Dynatrace identifies the root-cause entity, so remediation targets the thing that broke rather than everything that looked unhealthy
+- **Root cause, not symptoms**: Dynatrace names the entity that actually failed, so remediation targets the thing that broke rather than everything that looked unhealthy
 - **Audit and compliance**: every remediation is recorded in automation controller with who triggered it, what changed, which hosts were affected, and whether it succeeded, then mirrored onto the Dynatrace timeline
 
 ### Measuring Success
