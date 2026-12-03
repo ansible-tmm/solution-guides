@@ -24,13 +24,13 @@
 
 ## Overview
 
-Dynatrace detects problems with causal precision. Davis identifies not just that a service degraded but which entity caused it, which dependencies are affected, and how severe the business impact is. None of that fixes anything. In most organizations the answer to a Davis problem is still a page to an on-call engineer who reads the root cause, opens a runbook, and types the same commands they typed last month.
+Dynatrace detects problems with causal precision. It identifies not just that a service degraded, but which entity caused it, which dependencies are affected, and how severe the business impact is. Detection is only half the job. In most organizations the response to a Dynatrace problem is still a page to an on-call engineer who reads the root cause, opens a playbook, and runs the same remediation they ran last month.
 
-Most of those commands already exist as Ansible automation. Service restarts, connection-pool recycling, log reclamation, patch runs -- built by the teams who own the infrastructure, reviewed through pull requests, promoted through change management. Event-Driven Ansible turns that existing library into a **governed remediation layer that Dynatrace can trigger directly**. A rulebook matches the problem to the right job template, automation controller executes it with full RBAC and credential isolation, and the result is posted back onto the Dynatrace problem timeline.
+That remediation usually already exists as Ansible automation. Service restarts, connection-pool recycling, log reclamation, and patch runs are built by the teams who own the infrastructure, reviewed through pull requests, and promoted through change management. Event-Driven Ansible turns that existing library into a **governed remediation layer that Dynatrace can trigger directly**. A rulebook matches the problem to the right job template, automation controller executes it with full RBAC and credential isolation, and the result is posted back onto the Dynatrace problem timeline.
 
 This guide covers both directions Dynatrace can drive Event-Driven Ansible: **Dynatrace pushes** problems into EDA through the Red Hat Ansible workflow action, or **EDA pulls** them from the Dynatrace Problems API. Both are generally available, both run the same remediation content, and both can run side by side.
 
-**Business value:** MTTR drops from hours of manual triage to minutes of automated response. Alert fatigue falls because only novel or unresolvable problems reach a human. Every remediation carries a compliance-ready audit trail -- who triggered it, what changed, pass or fail. For revenue-critical workloads, automated remediation converts observability spend into measurable uptime.
+**Business value:** MTTR drops from hours of manual triage to minutes of automated response. Alert fatigue falls because only novel or unresolvable problems reach a human. Every remediation carries a compliance-ready audit trail recording who triggered it, what changed, and whether it passed. For revenue-critical workloads, automated remediation converts observability spend into measurable uptime.
 
 **Technical value:** Remediation stays governed. Job templates are RBAC-scoped so only authorized teams can trigger them, credentials are injected at runtime and never appear in playbooks or logs, and entity tags in Dynatrace act as an allowlist controlling which hosts are eligible for automated action at all. The feedback loop is closed through the Dynatrace Events and Problems APIs, so operators see remediation on the same timeline as the problem that caused it.
 
@@ -42,14 +42,14 @@ Modern observability platforms are very good at detecting anomalies, identifying
 
 ### Event-Driven Ansible: turning problems into governed remediation
 
-Enterprises have already invested heavily in Ansible automation. The challenge is not writing more playbooks. It is connecting the right playbook to the right signal at the right time, without a human in the middle interpreting the alert and finding the runbook.
+Enterprises have already invested heavily in Ansible automation. The challenge is not writing more playbooks. It is connecting the right playbook to the right signal at the right time, without a human in the middle interpreting the alert and locating the automation that answers it.
 
 [Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible) is the component that closes that gap:
 
 - **Rulebooks** replace manual triage with deterministic routing. A condition matches the incoming Dynatrace problem on name, category, severity, or entity, and fires the matching job template. The routing logic is version-controlled in Git and reviewable like any other code.
 - **Source plugins** connect EDA to the event producer. Dynatrace ships two in a certified collection, covering both the push and the pull direction.
 - **Decision environments** are containerized, reproducible runtimes for rulebooks, so a rulebook behaves identically in development and production.
-- **automation controller** executes the remediation with RBAC, credential injection, and a full audit record -- the same governance whether a human or Dynatrace started the job.
+- **automation controller** executes the remediation with RBAC, credential injection, and a full audit record. The governance is the same whether a human or Dynatrace started the job.
 - **Approval nodes** in a workflow job template let high-impact remediations require human sign-off even when triggered automatically.
 
 ### Dynatrace: the detection layer
@@ -58,17 +58,15 @@ Enterprises have already invested heavily in Ansible automation. The challenge i
 
 - **OneAgent** auto-discovers and instruments hosts, runtimes, containers, and services without per-service configuration.
 - **Smartscape** maintains a live topology of every dependency, which is what makes root-cause identification causal rather than statistical.
-- **Davis** combines causal AI and predictive AI. Causal AI collapses a storm of correlated symptoms into one problem with one root-cause entity. Predictive AI forecasts where a metric is heading, which is what makes preventive remediation possible.
+- **Dynatrace Intelligence** is the AI that analyzes that telemetry. Its causal AI collapses a storm of correlated symptoms into a single problem with one root-cause entity, and its predictive AI forecasts where a metric is heading, which is what makes preventive remediation possible.
 - **Grail and DQL** store and query observability data, so a workflow can enrich a problem with log or metric context before handing it to automation.
 - **AutomationEngine and Workflows** orchestrate what happens after detection, including the Red Hat Ansible actions this guide uses.
 
-> **Naming update: Dynatrace Intelligence.**
->
-> Dynatrace now uses **Dynatrace Intelligence** as the umbrella term for all AI in the platform, replacing the former **Davis AI** branding. **Davis** remains the name of the causal and predictive engine and persists throughout APIs, token scopes, and Grail fields. **Davis CoPilot** is now **Dynatrace Assist**, and **Davis Security Score** is now **Dynatrace Security Score**. This guide uses current names, and the older names where they still appear in APIs and configuration.
+A note on naming you will meet in configuration: Dynatrace Intelligence is the current name for what was previously branded Davis AI, and **Davis** still appears throughout APIs, token scopes, Grail fields, and workflow filters such as `event.kind == "DAVIS_PROBLEM"`. Treat the two as the same thing.
 
 ### Why Dynatrace and Event-Driven Ansible fit together
 
-The two products divide the problem cleanly. Dynatrace answers *what broke, why, and how much it matters*. Event-Driven Ansible answers *which trusted automation responds, and under what guardrails*. Neither has to take on the other's job.
+Dynatrace answers *what broke, why, and how much it matters*. Event-Driven Ansible answers *which trusted automation responds, and under what guardrails*. Neither has to take on the other's job.
 
 That split matters for governance. Dynatrace is not given credentials to your fleet, and it never executes anything on a managed host. It emits a structured event. Everything that touches production runs inside automation controller under its existing RBAC model, using credentials Dynatrace never sees. An auditor reviewing an automated remediation sees exactly the same evidence trail as for an operator-initiated job.
 
@@ -78,35 +76,35 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Components
 
-**Red Hat Ansible Automation Platform -- the automation layer:**
+**Red Hat Ansible Automation Platform, the automation layer:**
 
-- **[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible)** -- rulebook conditions, event-stream ingestion, and `run_job_template` actions
-- **[automation controller](https://www.redhat.com/en/technologies/management/ansible)** -- governed job template execution with RBAC, credential injection, audit trail, and approval workflows
-- **[`dynatrace.event_driven_ansible`](https://console.redhat.com/ansible/automation-hub/collections/published/dynatrace/event_driven_ansible/details)** -- the certified collection providing the `dt_webhook` and `dt_esa_api` source plugins
+- **[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible)**: rulebook conditions, event-stream ingestion, and `run_job_template` actions
+- **[automation controller](https://www.redhat.com/en/technologies/management/ansible)**: governed job template execution with RBAC, credential injection, audit trail, and approval workflows
+- **[`dynatrace.event_driven_ansible`](https://console.redhat.com/ansible/automation-hub/collections/published/dynatrace/event_driven_ansible/details)**: the certified collection providing the `dt_webhook` and `dt_esa_api` source plugins
 
-**Dynatrace -- the detection layer:**
+**Dynatrace, the detection layer:**
 
-- **[Dynatrace](https://www.dynatrace.com/platform/)** -- OneAgent instrumentation, Smartscape topology, Davis causal and predictive AI
-- **[Workflows and AutomationEngine](https://docs.dynatrace.com/docs/analyze-explore-automate/workflows)** -- problem-triggered orchestration, enrichment, and the Red Hat Ansible actions
-- **[Red Hat Ansible app](https://www.dynatrace.com/hub/detail/red-hat-ansible-for-workflows-preview/)** -- the Dynatrace Hub app providing the `send-event-to-eda` workflow action
+- **[Dynatrace](https://www.dynatrace.com/platform/)**: OneAgent instrumentation, Smartscape topology, and Dynatrace Intelligence causal and predictive AI
+- **[Workflows and AutomationEngine](https://docs.dynatrace.com/docs/analyze-explore-automate/workflows)**: problem-triggered orchestration, enrichment, and the Red Hat Ansible actions
+- **[Red Hat Ansible app](https://www.dynatrace.com/hub/detail/red-hat-ansible-for-workflows-preview/)**: the Dynatrace Hub app providing the `send-event-to-eda` workflow action
 
 **Optional:**
 
-- **[EdgeConnect](https://docs.dynatrace.com/docs/setup-and-configuration/edgeconnect)** -- outbound-only tunnel for reaching an Ansible Automation Platform deployment behind a firewall
-- **[Site Reliability Guardian](https://docs.dynatrace.com/docs/deliver/site-reliability-guardian)** -- objective-based validation gate that confirms a remediation actually worked
+- **[EdgeConnect](https://docs.dynatrace.com/docs/setup-and-configuration/edgeconnect)**: outbound-only tunnel for reaching an Ansible Automation Platform deployment behind a firewall
+- **[Site Reliability Guardian](https://docs.dynatrace.com/docs/deliver/site-reliability-guardian)**: objective-based validation gate that confirms a remediation actually worked
 
 ### Who Benefits
 
 | Persona | Challenge | What They Gain |
 |---------|-----------|---------------|
-| **IT Ops Engineer / SRE** | Paged at 3am for a Davis problem whose fix is a playbook that has already run dozens of times | The same tested playbooks they already trust, triggered automatically from the problem that would have paged them. Nothing new to write -- just a faster path to execution |
+| **IT Ops Engineer / SRE** | Paged at 3am for a Dynatrace problem whose fix is a playbook that has already run dozens of times | The same tested playbooks they already trust, triggered automatically from the problem that would have paged them. Nothing new to write, just a faster path to execution |
 | **Automation Architect** | A mature automation library sits disconnected from observability, invoked only when a human decides to invoke it | Two production-ready integration patterns connecting existing job templates to Dynatrace problems, with entity-tag scoping, RBAC, credential isolation, and approval gates |
 | **IT Manager / Director** | MTTR measured in hours despite owning both an observability platform and an automation platform; no audit trail linking detection to remediation | Existing investment in both platforms delivers more value. Remediations that were manual now complete in minutes with a full audit record, and uptime improvements map directly to SLA and revenue outcomes |
 
 ### Demos and Labs
 
-- <a target="_blank" href="https://github.com/Dynatrace/community-examples/tree/main/workflows/red-hat-ansible-auto-remediation">Dynatrace community examples: Red Hat Ansible auto-remediation</a> -- importable workflow templates, a reference rulebook and playbook, and a tutorial notebook that walks the setup end to end
-- <a target="_blank" href="https://github.com/Dynatrace/Dynatrace-EventDrivenAnsible">Dynatrace Event-Driven Ansible collection (GitHub)</a> -- source for both source plugins, with example rulebooks
+- <a target="_blank" href="https://github.com/Dynatrace/community-examples/tree/main/workflows/red-hat-ansible-auto-remediation">Dynatrace community examples: Red Hat Ansible auto-remediation</a>, with importable workflow templates, a reference rulebook and playbook, and a tutorial notebook that walks the setup end to end
+- <a target="_blank" href="https://github.com/Dynatrace/Dynatrace-EventDrivenAnsible">Dynatrace Event-Driven Ansible collection (GitHub)</a>, the source for both source plugins, with example rulebooks
 - <a target="_blank" href="https://video.dynatrace.com/watch/RrbhswHLXuobGYi5tZ3fH2?chapter=1">Red Hat: The value of automation with Red Hat and Dynatrace</a>
 - <a target="_blank" href="https://video.dynatrace.com/watch/zuNp5s6UtN9Xdfy9mW5Jvz?chapter=1">Deployment automation and self-healing with Dynatrace and Ansible</a>
 - <a target="_blank" href="https://www.redhat.com/en/blog/quickly-identify-and-automatically-remediate-issues-your-it-environment">Red Hat: Quickly identify and automatically remediate issues in your IT environment</a>
@@ -115,7 +113,7 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Red Hat Ansible Automation Platform
 
-**Ansible Automation Platform 2.5+** -- required for Event-Driven Ansible controller and for simplified event routing (event streams), which removes the need for a custom decision environment on the push path.
+**Ansible Automation Platform 2.5+** is required for Event-Driven Ansible controller and for simplified event routing (event streams), which removes the need for a custom decision environment on the push path.
 
 ### Featured Ansible Content Collections
 
@@ -134,7 +132,7 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 | Dynatrace SaaS or Managed | Yes | Access token with `events.ingest`, `problems.read`, `problems.write` |
 | Event-Driven Ansible controller | Yes | Rulebook activations and event streams |
 | automation controller | Yes | Executes every remediation; job template execute permission for the EDA service account |
-| Dynatrace Workflows | Path A only | Part of Dynatrace SaaS; see Cost and Resource Notes |
+| Dynatrace Workflows | Path A only | Used to filter, enrich, and forward the problem to EDA |
 | EdgeConnect | Optional | Required only if Dynatrace SaaS cannot reach your AAP gateway directly |
 | Dynatrace Application Security | Use Case 3 only | Separately licensed module providing Runtime Vulnerability Analytics |
 
@@ -145,18 +143,16 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 - `aiohttp` (dependency of the `dynatrace.event_driven_ansible` source plugins)
 - Network reachability from Dynatrace SaaS to the AAP gateway, or an EdgeConnect deployment (~1 GB RAM, 1 CPU)
 
-**Operational Impact:** Medium -- remediation playbooks modify running production services. Validate every job template in a non-production environment, and keep approval gates in place until a pattern has proven itself.
+**Operational Impact:** Medium. Remediation playbooks modify running production services. Validate every job template in a non-production environment, and keep approval gates in place until a pattern has proven itself.
 
-### Cost and Resource Notes
+### Resource Notes
 
 - **Event-Driven Ansible** is included in the Ansible Automation Platform subscription. Size the controller per standard [AAP planning guidance](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.5/html/planning_your_installation/).
-- **Dynatrace Workflows (Path A only)** consumes the Automation Workflow capability under a Dynatrace Platform Subscription, listed at **$0.03 per workflow-hour**. Workflow-hours accrue from the moment a workflow is created, not when it runs, so an idle standard workflow still bills roughly $22 per month. Task executions additionally consume Standard Function Calls. See [Calculate your consumption of Automation Workflow](https://docs.dynatrace.com/docs/license/capabilities/automation/automation).
-- **Path B consumes no Automation Workflow capability at all.** EDA polls the Problems API directly, which is covered by your existing Dynatrace licensing. If workflow-hour cost is a concern, or if you run Dynatrace Managed, Path B is the cheaper architecture.
-- No GPU or inference endpoint is required. The causal analysis that selects the remediation happens inside Davis before the event ever reaches EDA.
+- **Dynatrace Workflows** is used by Path A only. Path B needs nothing on the Dynatrace side beyond an access token.
+- **EdgeConnect**, if required, runs comfortably in about 1 GB of memory and 1 CPU.
+- No GPU or inference endpoint is required. The causal analysis that selects the remediation happens inside Dynatrace before the event ever reaches EDA.
 
-> **Tip:** Keep the workflow count low, not the execution count.
->
-> Because Dynatrace bills workflow-hours on existence rather than execution, one broadly-scoped workflow that routes many problem categories into EDA costs far less than a dozen narrow ones. Do the fine-grained routing in the rulebook, where it is free and version-controlled.
+Licensing for Dynatrace Workflows and Application Security depends on your Dynatrace subscription. Confirm entitlement with your Dynatrace account team before planning a rollout.
 
 ## Dynatrace and Event-Driven Ansible Workflow
 
@@ -164,7 +160,7 @@ Both paths share the same shape: Dynatrace detects, EDA decides, automation cont
 
 ```mermaid
 graph TD
-  A([OneAgent telemetry]) --> B[Davis causal analysis]
+  A([OneAgent telemetry]) --> B[Dynatrace causal analysis]
   B --> C{"How does EDA learn of it?"}
   C -->|Path A: push| D[Dynatrace Workflows<br/>send-event-to-eda]
   C -->|Path B: pull| E[EDA dt_esa_api<br/>polls Problems API]
@@ -176,19 +172,40 @@ graph TD
 
 ### Operational Impact per Stage
 
+Setup differs by path, so the two are rated separately. Everything from the rulebook onward is shared.
+
+**Path A setup**
+
 | Stage | Impact | Why |
 |-------|--------|-----|
-| **Shared setup** (access token, job templates, credential type) | None | Configuration only, no change to running systems |
-| **Path A setup** (event stream, Hub app, connection, workflow) | Low | Configures event routing only |
-| **Path B setup** (decision environment, rulebook activation) | Low | Read-only polling of the Problems API |
-| **Use Case 1: Service restart** | Medium | Restarts a running service, validated by health check |
-| **Use Case 2: CPU saturation** | Medium | Restarts the offending unit, validated by load average |
-| **Use Case 3: Vulnerability patching** | High | Patches and may reboot production hosts; keep approval gates |
-| **Closing the loop** (Events and Problems API) | None | Writes annotations and comments into Dynatrace only |
+| Dynatrace access token | None | Credential creation only |
+| Job templates and RBAC scoping | None | No change to running systems |
+| Event stream and credential in AAP | None | Creates an endpoint; nothing listens on a host |
+| Hub app install and connection | Low | Grants the app permissions inside Dynatrace |
+| Workflow with entity-tag filter | Low | Defines which problems are eligible; no production change |
+| Rulebook activation | Low | Starts a listener; takes no action until a rule matches |
+
+**Path B setup**
+
+| Stage | Impact | Why |
+|-------|--------|-----|
+| Dynatrace access token | None | Credential creation only |
+| Job templates and RBAC scoping | None | No change to running systems |
+| Custom decision environment build | None | Builds and pushes a container image |
+| Rulebook activation with `dt_esa_api` | Low | Read-only polling of the Problems API |
+
+**Shared, once a rule matches**
+
+| Stage | Impact | Why |
+|-------|--------|-----|
+| Use Case 1: Service restart | Medium | Restarts a running service, validated by health check |
+| Use Case 2: CPU saturation | Medium | Restarts the offending unit, validated by load average |
+| Use Case 3: Vulnerability patching | High | Patches and may reboot production hosts; keep approval gates |
+| Closing the loop | None | Writes annotations and comments into Dynatrace only |
 
 ### Path A: Dynatrace Workflows pushes to Event-Driven Ansible
 
-A Davis problem triggers a Dynatrace workflow. The workflow can enrich the problem first -- resolve the owning team, run a DQL query, attach entity detail -- and then hands a JSON payload to EDA with the `send-event-to-eda` action.
+A Dynatrace problem triggers a workflow. The workflow can enrich the problem first by resolving the owning team, running a DQL query, or attaching entity detail, and then hands a JSON payload to EDA with the `send-event-to-eda` action.
 
 ```mermaid
 graph LR
@@ -199,7 +216,12 @@ graph LR
   E --> F([run_job_template])
 ```
 
-Use Path A when you want Dynatrace to filter and enrich before automation sees the event, when you want the same workflow to also notify Slack or open a ServiceNow incident, or when you want remediation scoped by Dynatrace entity tags.
+Path A is the richer of the two, and worth the extra setup for four reasons:
+
+- **It fires the moment the problem opens**, rather than waiting for the next poll.
+- **Entity tags govern eligibility.** Only entities tagged for automated remediation are forwarded, so adding a host to the programme is a tag change owned by the observability team, reviewable and instantly reversible, with no rulebook edit and no redeployment.
+- **The problem arrives enriched.** The workflow can resolve the owning team, attach entity detail, or run a DQL query first, so the rulebook and the playbook both receive context the raw problem does not carry.
+- **One trigger can fan out.** The same workflow that calls EDA can open a ServiceNow incident and post to Slack, so the humans are informed in parallel with the fix rather than after it.
 
 #### Event streams or dt_webhook
 
@@ -221,13 +243,17 @@ The `dt_esa_api` source plugin polls the Dynatrace Problems API on an interval a
 
 ```mermaid
 graph LR
-  A([Davis problem opens]) --> B[dt_esa_api polls<br/>Problems API]
+  A([Dynatrace problem opens]) --> B[dt_esa_api polls<br/>Problems API]
   B --> C[Rulebook condition<br/>on event.title]
   C --> D([run_job_template])
   D --> E[Comment posted<br/>to the problem]
 ```
 
-Use Path B when AAP cannot accept inbound traffic from Dynatrace SaaS, when you run Dynatrace Managed, when you want to avoid Automation Workflow consumption, or when you want the integration to survive independently of Dynatrace-side workflow configuration.
+Path B trades that richness for reach and independence:
+
+- **No inbound connectivity.** EDA dials out to Dynatrace, so nothing has to reach into your network and there is no firewall rule or EdgeConnect deployment to justify.
+- **It works where Path A cannot**, including Dynatrace Managed deployments and environments where the Workflows app is not in use.
+- **The automation team owns the whole integration.** Routing lives entirely in the rulebook, in Git, with no dependency on configuration held in the Dynatrace tenant.
 
 ### When to Use Which Path
 
@@ -236,10 +262,10 @@ Use Path B when AAP cannot accept inbound traffic from Dynatrace SaaS, when you 
 | Dynatrace filters and enriches before automation sees the event | EDA receives the raw problem and does all filtering in the rulebook |
 | One workflow can fan out to EDA, Slack, ServiceNow, and email together | Remediation only; notifications handled elsewhere |
 | Remediation scoped by Dynatrace entity tags, managed by the observability team | Scoped by rulebook conditions, managed by the automation team |
-| Near real-time; fires as the problem opens | Polling interval, 60 seconds by default |
-| Requires inbound reachability to the AAP gateway, or EdgeConnect | Outbound only from EDA; no inbound exposure |
-| Consumes Automation Workflow capability under DPS | No Dynatrace workflow consumption |
-| **Best for:** multi-system orchestration and tag-governed remediation | **Best for:** restricted networks, Dynatrace Managed, and cost-sensitive deployments |
+| Fires as the problem opens | Polling interval, 60 seconds by default |
+| Requires inbound reachability to the AAP gateway, or EdgeConnect | Outbound only from EDA, with no inbound exposure |
+| Needs the Workflows app in the Dynatrace tenant | Needs only an access token |
+| **Best for:** multi-system orchestration and tag-governed remediation | **Best for:** restricted networks and Dynatrace Managed |
 
 **Together:** both paths run the same rulebooks and the same job templates. Build the remediation once and choose the trigger per environment.
 
@@ -319,7 +345,7 @@ extra_vars:
 
 automation controller marks the token `secret`, so it is encrypted at rest and redacted from job output. Attach a credential of this type to every remediation job template.
 
-### Part 2: Path A -- Dynatrace Workflows pushes to Event-Driven Ansible
+### Part 2: Path A, pushing from Dynatrace Workflows to Event-Driven Ansible
 
 #### Step 4: Create the event stream in Ansible Automation Platform
 
@@ -546,7 +572,7 @@ dependencies:
 
 Build and push it with `ansible-builder build -t dynatrace-de:latest`, then reference the image in the rulebook activation. Note that the conditions are unchanged between the two transports, because the payload contract was pinned in Step 6.
 
-### Part 3: Path B -- Event-Driven Ansible pulls from Dynatrace
+### Part 3: Path B, pulling from Dynatrace into Event-Driven Ansible
 
 #### Step 8: Build the decision environment
 
@@ -599,7 +625,7 @@ In every case, EDA passes the full event to the job template as `ansible_eda.eve
 
 **Operational Impact:** Medium
 
-Davis detects a rising error rate on a service and opens a problem titled `Failure rate increase`. The Path A rulebook from Step 7 matches it and launches the remediation job template.
+Dynatrace detects a rising error rate on a service and opens a problem titled `Failure rate increase`. The Path A rulebook from Step 7 matches it and launches the remediation job template.
 
 ```yaml
 - name: Record the Dynatrace problem being remediated
@@ -660,7 +686,7 @@ The `until`/`retries` block is what makes this safe to automate. If the service 
 
 **Operational Impact:** Medium
 
-Davis opens a `CPU saturation` problem on a host. The Path B rulebook from Step 9 matches on `event.title` and launches a job template that captures evidence before changing anything.
+Dynatrace opens a `CPU saturation` problem on a host. The Path B rulebook from Step 9 matches on `event.title` and launches a job template that captures evidence before changing anything.
 
 ```yaml
 - name: Capture the top CPU consumers for the incident record
@@ -790,11 +816,7 @@ Trigger a Path A workflow on the security event and route it into the same ruleb
 
 Because OneAgent re-evaluates the runtime after the patch, Dynatrace closes the vulnerability on its own once the affected library is no longer loaded. That closure is the proof the remediation worked, and it is why reporting the patch as a `CUSTOM_DEPLOYMENT` event is worth the extra task: it puts a marker on the timeline at exactly the point the risk dropped.
 
-For fleet-wide CVE campaigns driven from Red Hat rather than from runtime observation, see [Proactive vulnerability remediation with Red Hat Satellite](README-Satellite-CVE-Remediation.md) and [AI-driven CVE routing with Automation orchestrator](README-AO-driven-CVE-routing.md). Dynatrace tells you which CVEs are exploitable right now; Red Hat Lightspeed provides curated remediation playbooks for the broader advisory backlog. The two are complementary inputs to the same patching automation.
-
-> **Terminology update -- Lightspeed rebranding.**
->
-> Red Hat has consolidated its AI-powered services under the **Lightspeed** brand. **Ansible Lightspeed Code Assistant** is now **Automation code assistant**. **Ansible Lightspeed Intelligent Assistant** is now **Automation intelligent assistant**. **Red Hat Insights** is now **Red Hat Lightspeed**. The functionality is the same -- only the branding has changed.
+For fleet-wide CVE campaigns driven from Red Hat rather than from runtime observation, see [Proactive vulnerability remediation with Red Hat Satellite](README-Satellite-CVE-Remediation.md) and [AI-driven CVE routing with Automation orchestrator](README-AO-driven-CVE-routing.md). Dynatrace tells you which CVEs are exploitable right now, while Red Hat Lightspeed provides curated remediation playbooks for the broader advisory backlog. The two are complementary inputs to the same patching automation.
 
 ### Part 5: Closing the loop back to Dynatrace
 
@@ -905,15 +927,15 @@ The single retry on the health check is normal and worth leaving in the expected
 | Rule fires but the job does not launch | Job template name mismatch, or RBAC too narrow | Match the name exactly, and confirm the EDA service account holds Execute on that template |
 | Path B returns no events | Token lacks problem scopes, or no problems are open | Verify the token carries `Read problems` and `Write problems`, and confirm open problems exist in the Problems app |
 | Duplicate comments on a problem | The comments API has no idempotency key and the task retried | Remove retries from the comment task, or read comments first and skip if already present |
-| Remediation ran but the problem stays open | Dynatrace closes on metric recovery, not on job success | Wait for the Davis evaluation cycle and confirm the underlying metric actually recovered |
+| Remediation ran but the problem stays open | Dynatrace closes on metric recovery, not on job success | Wait for the Dynatrace evaluation cycle and confirm the underlying metric actually recovered |
 
 ## Maturity Path
 
 | Maturity | Description | What to Build |
 |----------|-------------|---------------|
-| **Crawl** | Dynatrace problems reach Event-Driven Ansible, which enriches and routes a notification. No remediation; a human decides. Every organization should land this before going further | Dynatrace workflow -> EDA rulebook -> a job template that posts an enriched notification to Slack, email, or an ITSM ticket, carrying the problem title, root-cause entity, Dynatrace deep link, and the recommended job template. This alone cuts triage time by giving the on-call engineer everything in one place. For full ITSM enrichment see [ServiceNow ITSM automation with Ansible -- Use Case A](README-AIOps-ServiceNow.md#use-case-a-servicenow-itsm-ticket-enrichment) |
+| **Crawl** | Dynatrace problems reach Event-Driven Ansible, which enriches and routes a notification. No remediation; a human decides. Every organization should land this before going further | Dynatrace workflow -> EDA rulebook -> a job template that posts an enriched notification to Slack, email, or an ITSM ticket, carrying the problem title, root-cause entity, Dynatrace deep link, and the recommended job template. This alone cuts triage time by giving the on-call engineer everything in one place. For full ITSM enrichment see [ServiceNow ITSM automation with Ansible, Use Case A](README-AIOps-ServiceNow.md#use-case-a-servicenow-itsm-ticket-enrichment) |
 | **Walk** | EDA triggers remediation, but a human approves before it runs | Wrap remediation job templates in workflow job templates with approval nodes. Scope eligibility with the `remediation:eda` entity tag and start with one non-production host. Enable `ask_variables_on_launch` so the approver can see exactly what will run where |
-| **Run** | Closed loop. Dynatrace detects, EDA routes, automation controller remediates, Dynatrace confirms recovery | Remove approval gates for patterns with a proven success rate. Add Site Reliability Guardian validation so remediation must prove itself against SLOs before a problem closes. Add rate-limit guardrails, for example no more than three automated remediations per service per hour. Extend into **preventive** remediation: trigger on Davis predictive forecasts so capacity is added before exhaustion rather than after an outage |
+| **Run** | Closed loop. Dynatrace detects, EDA routes, automation controller remediates, Dynatrace confirms recovery | Remove approval gates for patterns with a proven success rate. Add Site Reliability Guardian validation so remediation must prove itself against SLOs before a problem closes. Add rate-limit guardrails, for example no more than three automated remediations per service per hour. Extend into **preventive** remediation: trigger on Dynatrace predictive forecasts so capacity is added before exhaustion rather than after an outage |
 
 ## ROI Recap
 
@@ -923,8 +945,8 @@ Connecting Dynatrace to Event-Driven Ansible turns an existing automation librar
 - **MTTR reduction**: automated response compresses resolution from hours of triage, handoff, and manual execution into minutes of detect, route, fix, verify
 - **Consistency**: the same problem triggers the same RBAC-scoped job template regardless of who is on call
 - **Alert fatigue reduction**: rulebook conditions absorb the recurring, well-understood problems so only novel ones escalate
-- **Causal precision**: Davis identifies the root-cause entity, so remediation targets the thing that broke rather than everything that looked unhealthy
-- **Audit and compliance**: every remediation is recorded in automation controller with who triggered it, what changed, which hosts were affected, and whether it succeeded -- and mirrored onto the Dynatrace timeline
+- **Causal precision**: Dynatrace identifies the root-cause entity, so remediation targets the thing that broke rather than everything that looked unhealthy
+- **Audit and compliance**: every remediation is recorded in automation controller with who triggered it, what changed, which hosts were affected, and whether it succeeded, then mirrored onto the Dynatrace timeline
 
 ### Measuring Success
 
@@ -967,7 +989,6 @@ Capture these before enabling automated remediation. A baseline is what makes th
 | <a target="_blank" href="https://docs.dynatrace.com/docs/discover-dynatrace/references/dynatrace-api/environment-api/events-v2/post-event">Events API v2 ingest</a> | Posting `CUSTOM_ANNOTATION` and `CUSTOM_DEPLOYMENT` events back to Dynatrace |
 | <a target="_blank" href="https://docs.dynatrace.com/docs/dynatrace-api/environment-api/problems-v2/comments/post-comment">Problems API v2 comments</a> | Exact request body for commenting on a problem |
 | <a target="_blank" href="https://docs.dynatrace.com/docs/setup-and-configuration/edgeconnect">EdgeConnect</a> | Reaching a firewalled Ansible Automation Platform without inbound rules |
-| <a target="_blank" href="https://docs.dynatrace.com/docs/license/capabilities/automation/automation">Automation Workflow consumption</a> | How workflow-hours are calculated and billed |
 
 ### Dynatrace detection and AI capabilities
 
