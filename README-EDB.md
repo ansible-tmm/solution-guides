@@ -56,9 +56,11 @@ Traditional backup-and-restore approaches offer Recovery Time Objectives measure
 Active-Passive disaster recovery deploys a complete AAP stack in two datacenters:
 
 - **Active site (DC1)** -- production AAP services handle all automation traffic; PostgreSQL primary database serves all read-write operations
-- **Passive site (DC2)** -- AAP services remain stopped; PostgreSQL designated primary receives streaming replication from DC1 but does not accept connections
+- **Passive site (DC2)** -- AAP services remain stopped; PostgreSQL designated primary receives streaming replication from DC1 and stays read-only (in recovery) until it is promoted
 
-When DC1 fails, EDB Failover Manager (EFM) automatically promotes the DC2 database to primary and triggers a post-promotion script that starts AAP services in DC2. The global load balancer detects DC2 health checks passing and redirects traffic. Total failover time: under 5 minutes.
+Every AAP node in both datacenters connects to the database through one **global read-write endpoint** (`pg-rw.example.com` in this guide). That DNS name always resolves to the EFM virtual IP of whichever datacenter holds the current primary.
+
+When DC1 fails, EDB Failover Manager (EFM) promotes the DC2 database to primary and triggers a post-promotion script. The script points `pg-rw.example.com` at the DC2 database VIP, then runs an Ansible playbook that starts AAP services on the DC2 nodes. The global load balancer detects DC2 health checks passing and redirects traffic. Total failover time: under 5 minutes.
 
 This architecture extends Red Hat's tested Container Enterprise Topology -- an 8-VM, multi-component design for high-scale AAP deployments -- into a multi-datacenter configuration. Each datacenter follows Red Hat's validated single-datacenter model, with cross-datacenter database replication and automated failover orchestration providing disaster recovery capability.
 
@@ -95,6 +97,8 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 **Infrastructure:**
 
 - **Global Load Balancer** -- F5, AWS Route53, or Azure Traffic Manager with health-check-based routing to active datacenter
+- **Global database endpoint** -- a DNS record (`pg-rw.example.com`) with a low TTL that resolves to the active datacenter's EFM database VIP; updated during cross-datacenter failover and failback
+- **Ansible control point** -- `ansible-core` on the DC2 PostgreSQL nodes (for the EFM post-promotion script) and on an administrator host, used to run the datacenter state playbook in this guide
 - **Site-to-site VPN or Direct Connect** -- low-latency WAN connectivity between datacenters (< 100ms latency required)
 
 ### Who Benefits
@@ -123,6 +127,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 - **RHEL 9.4+** on all AAP component VMs and PostgreSQL database nodes
 - **Podman** (bundled with RHEL) for AAP container runtime
 - **Python >= 3.12** for Ansible Core
+- **ansible-core** (RHEL 9 AppStream) on the DC2 PostgreSQL nodes and on an administrator host for the datacenter state playbook; the playbook uses only `ansible.builtin` modules
 
 ### External Systems
 
@@ -131,6 +136,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 | EDB Postgres Advanced Server | Yes | EDB subscription or trial license |
 | EDB Failover Manager (EFM) | Yes | Bundled with EDB Postgres Advanced Server |
 | Global Load Balancer | Yes | F5 BIG-IP, AWS Route53, Azure Traffic Manager |
+| DNS with dynamic updates for `pg-rw` | Yes | BIND (`nsupdate`), Infoblox, Route53, F5 GTM |
 | WAL Archive Storage | Yes | S3, Azure Blob, NFS |
 | Site-to-site connectivity | Yes | VPN or Direct Connect with < 100ms latency |
 
@@ -237,7 +243,7 @@ For an interactive, step-by-step walkthrough of the 7-scene automated failover s
 
 ```mermaid
 flowchart LR
-    User --> GLB["Global LB"] --> AAP["AAP\n(DC1)"] --> VIP["VIP\n(DC1)"] --> PG1["PostgreSQL\nPRIMARY (DC1)"]
+    User --> GLB["Global LB"] --> AAP["AAP\n(DC1)"] --> PGRW["pg-rw.example.com\n(global RW endpoint)"] --> VIP["VIP\n(DC1)"] --> PG1["PostgreSQL\nPRIMARY (DC1)"]
 
     PG1 --> PG1S2["PG Standby\nDC1-2"]
     PG1 --> PG1S3["PG Standby\nDC1-3"]
@@ -257,6 +263,7 @@ sequenceDiagram
     participant EFM as EFM Agent
     participant DC2PG as pg-dc2-1 (Designated Primary)
     participant DC2VIP as VIP (DC2)
+    participant PGRW as pg-rw.example.com
     participant DC2AAP as AAP Containers (DC2)
     participant GLB as Global Load Balancer
     participant DNS as DNS / Clients
@@ -265,9 +272,11 @@ sequenceDiagram
     EFM->>DC2PG: pg_ctl promote
     Note over DC2PG: T+15s — Promoted to PRIMARY
     EFM->>DC2VIP: Move VIP 10.2.2.100 to pg-dc2-1
-    Note over DC2VIP: T+20s — VIP updated
-    EFM->>DC2AAP: Post-promotion script starts AAP containers
-    Note over DC2AAP: T+25s–T+180s — Containers starting
+    Note over DC2VIP: T+20s -- VIP updated
+    EFM->>PGRW: Post-promotion script points pg-rw at 10.2.2.100
+    Note over PGRW: T+20s-T+50s -- DNS update plus record TTL (30s)
+    EFM->>DC2AAP: Post-promotion script runs aap-dc-state.yml (target_dc=dc2, started)
+    Note over DC2AAP: T+50s-T+180s -- Containers starting
     GLB->>GLB: Health checks to DC2: PASSING
     Note over GLB: T+200s — Route traffic to DC2
     DNS->>DNS: Clients resolve aap.example.com to DC2
@@ -354,6 +363,12 @@ DC2 Network:
     - pg-dc2-3:         10.2.2.23
     - Database VIP:     10.2.2.100 (EFM managed)
 
+Global Database Endpoint:
+  - pg-rw.example.com  A record, TTL 30s
+    - Normal operations:  10.1.2.100 (DC1 VIP)
+    - After DC2 failover: 10.2.2.100 (DC2 VIP)
+  - Used by every AAP node in both datacenters
+
 WAN Connectivity:
   - Type: Site-to-Site VPN or Direct Connect
   - Bandwidth: 100 Mbps minimum, 1 Gbps recommended
@@ -366,7 +381,7 @@ WAN Connectivity:
 - **DC-specific hostnames are intentional:** Hostnames like `gateway1-dc1` and `pg-dc2-1` explicitly identify which datacenter hosts each VM
 - **User-facing endpoint is datacenter-agnostic:** Users access `https://aap.example.com` (GLB manages routing)
 - **During failover, DC2 hostnames remain unchanged:** When DC2 becomes active, nodes retain their `-dc2` suffix -- this is expected and correct
-- **Internal references use VIPs:** AAP components connect directly to the datacenter-local PostgreSQL VIP (`10.1.2.100` or `10.2.2.100`)
+- **Database connections use one global name:** Every AAP component in both datacenters connects to `pg-rw.example.com`, which resolves to the EFM-managed VIP of the datacenter holding the current primary. The containerized installer requires all nodes to reach the same read-write database during installation and upgrade, and a single name means a DC2 node can never be pointed at a stale or diverged database.
 - **Why not use datacenter-agnostic names?** Explicit DC identifiers in hostnames aid troubleshooting, capacity planning, and operational awareness of which datacenter is serving traffic
 
 > **Production consideration:** Hostname style is an operational tradeoff.
@@ -375,7 +390,7 @@ WAN Connectivity:
 
 > **Why not pgBouncer for connection pooling?**
 >
-> AAP 2.6 has specific connection pooling requirements that make direct connections to the PostgreSQL VIP the recommended approach. pgBouncer's transaction-level pooling can interfere with AAP's connection state management, particularly for long-running automation jobs and EDA rulebook activations. Direct connections to the EFM-managed VIP ensure full connection lifecycle control while maintaining automatic failover capability.
+> AAP 2.6 has specific connection pooling requirements that make direct connections to the PostgreSQL primary the recommended approach. pgBouncer's transaction-level pooling can interfere with AAP's connection state management, particularly for long-running automation jobs and EDA rulebook activations. Direct connections through `pg-rw.example.com` to the EFM-managed VIP ensure full connection lifecycle control while maintaining automatic failover capability.
 
 </details>
 
@@ -412,10 +427,17 @@ Source: 10.1.1.11-12, 10.2.1.11-12
 Dest: 10.1.1.13-18, 10.2.1.13-18
 Port: 8080/8443 (Controller), 8081/8444 (Hub), 8082/8445 (EDA)
 
-# AAP Components → PostgreSQL VIP
+# AAP Components → PostgreSQL VIP (via pg-rw.example.com)
+# Both AAP subnets must reach both VIPs: DC2 nodes use the DC1 VIP
+# during install/upgrade, and DC1 nodes use the DC2 VIP after failover
 Source: 10.1.1.0/24, 10.2.1.0/24
 Dest: 10.1.2.100, 10.2.2.100
 Port: 5432/tcp
+
+# Datacenter state playbook (DC2 PostgreSQL nodes and admin host → AAP nodes)
+Source: 10.2.2.21-23, <admin host>
+Dest: 10.1.1.0/24, 10.2.1.0/24
+Port: 22/tcp
 
 # PostgreSQL Replication (DC1 ↔ DC2)
 Source: 10.1.2.21-23
@@ -503,12 +525,20 @@ host    replication     replicator      10.1.2.22/32            scram-sha-256  #
 host    replication     replicator      10.1.2.23/32            scram-sha-256  # pg-dc1-3
 host    replication     replicator      10.2.2.21/32            scram-sha-256  # pg-dc2-1 (cross-DC)
 
-# AAP database access
+# AAP database access (both datacenters' AAP subnets)
 host    awx                     aap     10.1.1.0/24             scram-sha-256
 host    automationhub           aap     10.1.1.0/24             scram-sha-256
 host    automationedacontroller aap     10.1.1.0/24             scram-sha-256
 host    automationgateway       aap     10.1.1.0/24             scram-sha-256
+host    awx                     aap     10.2.1.0/24             scram-sha-256
+host    automationhub           aap     10.2.1.0/24             scram-sha-256
+host    automationedacontroller aap     10.2.1.0/24             scram-sha-256
+host    automationgateway       aap     10.2.1.0/24             scram-sha-256
 ```
+
+> **Why allow the DC2 AAP subnet on the DC1 primary?**
+>
+> AAP is installed once across all 16 nodes, and every node connects through `pg-rw.example.com`. During installation and upgrades, DC2 AAP nodes connect to the DC1 primary. Use the same `pg_hba.conf` entries on every PostgreSQL node so the rules are already correct on whichever node becomes primary.
 
 #### Step 3: Initialize AAP databases
 
@@ -653,7 +683,7 @@ barman-cloud-wal-archive --cloud-provider aws-s3 \
 
 **Duration:** Week 5-6
 
-**Key tasks:** Download AAP containerized installer, configure inventory for 16 AAP VMs across both datacenters, run installer, verify installation, stop DC2 services for standby mode
+**Key tasks:** Download AAP containerized installer, configure one inventory for 16 AAP VMs across both datacenters (including `dc1` and `dc2` groups), run the installer once against the global database endpoint, place DC2 in standby with the datacenter state playbook, verify database connectivity
 
 <details markdown="1">
 <summary><strong>View detailed AAP installation steps →</strong></summary>
@@ -662,18 +692,27 @@ barman-cloud-wal-archive --cloud-provider aws-s3 \
 
 ```bash
 # On a controller node in DC1
-cd /opt
-tar -xzf ansible-automation-platform-containerized-setup-2.6-1.tar.gz
-cd ansible-automation-platform-containerized-setup-2.6-1
+# Extract into a version-independent directory (drops the versioned top-level folder)
+sudo mkdir -p /opt/aap
+sudo chown "$(id -un):" /opt/aap
+tar -xzf ansible-automation-platform-containerized-setup-2.6-1.tar.gz -C /opt/aap --strip-components=1
+cd /opt/aap
 ```
 
+> **Tip:** `/opt/aap` is only an example path.
+>
+> This guide uses `/opt/aap` for the extracted installer directory, which holds `inventory` and `aap-dc-state.yml`. If you extract elsewhere or keep the default versioned folder name (for example `ansible-automation-platform-containerized-setup-2.6-1`), substitute your path wherever this guide shows `/opt/aap`.
+
 #### Step 9: Create unified inventory file
+
+This single inventory drives both the containerized installer and the datacenter state playbook in Step 11. The installer only reads its own groups (`automationgateway`, `automationcontroller`, `automationhub`, `automationeda`, `redis`). The `dc1` and `dc2` groups record which datacenter each node lives in, so the playbook can work out what to start or stop and where. You do not need to keep a separate list of services per server.
 
 **/opt/aap/inventory:**
 
 ```ini
 # Red Hat Ansible Automation Platform 2.6 - Container Enterprise Topology
 # Multi-Datacenter Active/Passive Configuration
+# Used by the containerized installer AND by aap-dc-state.yml
 
 # Platform Gateway (4 VMs - 2 per DC with colocated Redis)
 [automationgateway]
@@ -719,7 +758,31 @@ hub2-dc2.example.com
 eda1-dc2.example.com
 eda2-dc2.example.com
 
+# Datacenter membership (ignored by the installer; used by aap-dc-state.yml)
+[dc1]
+gateway1-dc1.example.com
+gateway2-dc1.example.com
+controller1-dc1.example.com
+controller2-dc1.example.com
+hub1-dc1.example.com
+hub2-dc1.example.com
+eda1-dc1.example.com
+eda2-dc1.example.com
+
+[dc2]
+gateway1-dc2.example.com
+gateway2-dc2.example.com
+controller1-dc2.example.com
+controller2-dc2.example.com
+hub1-dc2.example.com
+hub2-dc2.example.com
+eda1-dc2.example.com
+eda2-dc2.example.com
+
 [all:vars]
+# Install user: AAP containers run as user systemd units owned by this account
+# ansible_user=<install user>
+
 # Common variables
 postgresql_admin_username=postgres
 postgresql_admin_password='<set your own>'
@@ -730,6 +793,17 @@ registry_password='<your RHN password>'
 
 # Redis Configuration (cluster across all [redis] hosts)
 redis_mode='cluster'
+
+# Database endpoint: every node in BOTH datacenters uses the global
+# read-write name, which always resolves to the current primary's VIP
+gateway_pg_host='pg-rw.example.com'
+gateway_pg_port=5432
+controller_pg_host='pg-rw.example.com'
+controller_pg_port=5432
+hub_pg_host='pg-rw.example.com'
+hub_pg_port=5432
+eda_pg_host='pg-rw.example.com'
+eda_pg_port=5432
 
 # Platform Gateway Configuration
 gateway_admin_password='<set your own>'
@@ -756,122 +830,202 @@ eda_pg_database='automationedacontroller'
 eda_pg_username='aap'
 eda_pg_password='<set your own>'
 
-# DC1-specific host variables (pointing to DC1 PostgreSQL VIP)
-[automationgateway:vars]
-gateway1-dc1.example.com gateway_pg_host='10.1.2.100' gateway_pg_port='5432'
-gateway2-dc1.example.com gateway_pg_host='10.1.2.100' gateway_pg_port='5432'
-
-[automationcontroller:vars]
-controller1-dc1.example.com controller_pg_host='10.1.2.100' controller_pg_port='5432'
-controller2-dc1.example.com controller_pg_host='10.1.2.100' controller_pg_port='5432'
-
-[automationhub:vars]
-hub1-dc1.example.com hub_pg_host='10.1.2.100' hub_pg_port='5432'
-hub2-dc1.example.com hub_pg_host='10.1.2.100' hub_pg_port='5432'
-
-[automationeda:vars]
-eda1-dc1.example.com eda_pg_host='10.1.2.100' eda_pg_port='5432'
-eda2-dc1.example.com eda_pg_host='10.1.2.100' eda_pg_port='5432'
-
-# DC2-specific host variables (pointing to DC2 PostgreSQL VIP)
-gateway1-dc2.example.com gateway_pg_host='10.2.2.100' gateway_pg_port='5432'
-gateway2-dc2.example.com gateway_pg_host='10.2.2.100' gateway_pg_port='5432'
-controller1-dc2.example.com controller_pg_host='10.2.2.100' controller_pg_port='5432'
-controller2-dc2.example.com controller_pg_host='10.2.2.100' controller_pg_port='5432'
-hub1-dc2.example.com hub_pg_host='10.2.2.100' hub_pg_port='5432'
-hub2-dc2.example.com hub_pg_host='10.2.2.100' hub_pg_port='5432'
-eda1-dc2.example.com eda_pg_host='10.2.2.100' eda_pg_port='5432'
-eda2-dc2.example.com eda_pg_host='10.2.2.100' eda_pg_port='5432'
+# Optional: worker counts (installer defaults shown). aap-dc-state.yml reads
+# the same variables, so the numbered worker units always match the install.
+# hub_workers=2
+# eda_workers=2
+# eda_activation_workers=2
 ```
 
-> **Critical:** DC2 nodes will be STOPPED after installation.
+> **Critical:** Point every node at the global endpoint.
 >
-> All admin passwords and database credentials must match between DC1 and DC2 for seamless failover.
+> Do not give DC1 and DC2 nodes different database hosts. The containerized installer must reach the same read-write primary from every node during installation and upgrade, and DC2 PostgreSQL is a read-only standby until it is promoted. Because this is one installation, admin passwords, database credentials, and internal secret keys are shared by both datacenters automatically.
 
 > **Tip:** Containerized AAP uses user systemd.
 >
-> Enable lingering for the install user on every AAP node so services survive logout: `loginctl enable-linger <install_user>`. Remote failover scripts in this guide export `XDG_RUNTIME_DIR` with a remote `id -u` before `systemctl --user`; without linger (or that env var) non-interactive SSH often fails with `Failed to connect to bus`.
+> Enable lingering for the install user on every AAP node so services survive logout: `loginctl enable-linger <install_user>`. The datacenter state playbook sets `XDG_RUNTIME_DIR` for `systemctl --user`; without linger, non-interactive SSH sessions often fail with `Failed to connect to bus`.
 
-#### Step 10: Install AAP on DC1 (active)
+#### Step 10: Install AAP across both datacenters (single run)
+
+Before you install, confirm that `pg-rw.example.com` resolves to the DC1 database VIP (`10.1.2.100`) from every AAP node.
 
 ```bash
-cd /opt/ansible-automation-platform-containerized-setup-2.6-1
+cd /opt/aap
 
-# Run install playbook
+# Confirm the global endpoint points at the DC1 primary
+dig +short pg-rw.example.com
+# Expected: 10.1.2.100
+
+# Install all 16 AAP nodes (both datacenters) in one run
 ansible-playbook -i inventory ansible.containerized_installer.install
-
-# Verify installation
-podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-
-# Enable systemd services on each DC1 node (units differ by node type)
-
-# Gateway nodes (gateway1-dc1, gateway2-dc1):
-systemctl enable --user --now automation-gateway automation-gateway-proxy redis-tcp
-
-# Controller nodes (controller1-dc1, controller2-dc1):
-systemctl enable --user --now automation-controller-web automation-controller-task \
-  automation-controller-rsyslog receptor redis-unix
-
-# Hub nodes (hub1-dc1, hub2-dc1):
-systemctl enable --user --now automation-hub-web automation-hub-api automation-hub-content \
-  automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix
-
-# EDA nodes (eda1-dc1, eda2-dc1):
-systemctl enable --user --now automation-eda-api automation-eda-web automation-eda-daphne \
-  automation-eda-worker-1 automation-eda-worker-2 \
-  automation-eda-activation-worker-1 automation-eda-activation-worker-2 \
-  automation-eda-scheduler redis-tcp
 ```
 
-> **Note:** The numbered worker units follow the `hub_workers`, `eda_workers`, and `eda_activation_workers` inventory variables (default 2 each). If you change those values, adjust the unit names in this guide to match.
+The installer enables and starts every AAP service on all 16 nodes, all connected to the DC1 primary through `pg-rw.example.com`. DC1 now serves traffic. Step 11 returns DC2 to standby.
 
-#### Step 11: Install AAP on DC2 (standby) and stop services
+#### Step 11: Create the datacenter state playbook and place DC2 in standby
 
-```bash
-# On DC2 nodes (units differ by node type)
+One playbook starts or stops every AAP service in one datacenter. It reads the inventory from Step 9 and decides per host which systemd units to manage, using the same rules as the containerized installer:
 
-# IMMEDIATELY STOP all AAP containers (standby mode), then disable auto-start
+| Node is in group | Units managed |
+|------------------|---------------|
+| `automationgateway` | `automation-gateway`, `automation-gateway-proxy` |
+| `automationcontroller` | `automation-controller-task`, `automation-controller-web`, `automation-controller-rsyslog`, `receptor` |
+| `automationhub` | `automation-hub-api`, `automation-hub-content`, `automation-hub-web`, `automation-hub-worker-1..N` (`hub_workers`) |
+| `automationeda` | `automation-eda-api`, `automation-eda-web`, `automation-eda-daphne`, `automation-eda-worker-1..N` (`eda_workers`), `automation-eda-activation-worker-1..N` (`eda_activation_workers`), `automation-eda-scheduler` |
+| `redis` | `redis-tcp` |
+| `automationcontroller` or `automationhub` | `redis-unix` (also on EDA when there is a single EDA node) |
 
-# Gateway nodes (gateway1-dc2, gateway2-dc2):
-systemctl stop --user automation-gateway automation-gateway-proxy redis-tcp
-systemctl disable --user automation-gateway automation-gateway-proxy redis-tcp
+When starting, Redis units start first. When stopping, they stop last. When starting, the playbook waits until the platform gateway and automation controller APIs answer on every gateway node in that datacenter.
 
-# Controller nodes (controller1-dc2, controller2-dc2):
-systemctl stop --user automation-controller-web automation-controller-task \
-  automation-controller-rsyslog receptor redis-unix
-systemctl disable --user automation-controller-web automation-controller-task \
-  automation-controller-rsyslog receptor redis-unix
+**/opt/aap/aap-dc-state.yml:**
 
-# Hub nodes (hub1-dc2, hub2-dc2):
-systemctl stop --user automation-hub-web automation-hub-api automation-hub-content \
-  automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix
-systemctl disable --user automation-hub-web automation-hub-api automation-hub-content \
-  automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix
+```yaml
+---
+# Start or stop every AAP service in one datacenter.
+#
+#   ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped
+#   ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=started
+#
+# Optional extra vars:
+#   aap_enabled=true|false   enable/disable units at boot (default: true when started)
+#   aap_wait_for_api=false   skip the API health wait after starting
+#   --limit <host>           act on a single node (rolling maintenance)
 
-# EDA nodes (eda1-dc2, eda2-dc2):
-systemctl stop --user automation-eda-api automation-eda-web automation-eda-daphne \
-  automation-eda-worker-1 automation-eda-worker-2 \
-  automation-eda-activation-worker-1 automation-eda-activation-worker-2 \
-  automation-eda-scheduler redis-tcp
-systemctl disable --user automation-eda-api automation-eda-web automation-eda-daphne \
-  automation-eda-worker-1 automation-eda-worker-2 \
-  automation-eda-activation-worker-1 automation-eda-activation-worker-2 \
-  automation-eda-scheduler redis-tcp
+- name: Validate input
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Require target datacenter and desired state
+      ansible.builtin.assert:
+        that:
+          - target_dc is defined and target_dc in ['dc1', 'dc2']
+          - aap_state is defined and aap_state in ['started', 'stopped']
+        fail_msg: "Usage: -e target_dc=dc1|dc2 -e aap_state=started|stopped"
+
+- name: Set AAP services to {{ aap_state }} in {{ target_dc }}
+  hosts: "{{ target_dc }}"
+  gather_facts: true
+  gather_subset:
+    - min
+  become: false
+  vars:
+    _enabled: "{{ aap_enabled | default(aap_state == 'started') | bool }}"
+    _in_gateway: "{{ inventory_hostname in groups.get('automationgateway', []) }}"
+    _in_controller: "{{ inventory_hostname in groups.get('automationcontroller', []) }}"
+    _in_hub: "{{ inventory_hostname in groups.get('automationhub', []) }}"
+    _in_eda: "{{ inventory_hostname in groups.get('automationeda', []) }}"
+    _in_redis: "{{ inventory_hostname in groups.get('redis', []) }}"
+    _eda_single: "{{ groups.get('automationeda', []) | length == 1 }}"
+  tasks:
+    - name: Build Redis unit list for this host
+      ansible.builtin.set_fact:
+        _redis_units: >-
+          {{ (['redis-tcp'] if _in_redis | bool else [])
+             + (['redis-unix'] if (_in_controller | bool or _in_hub | bool
+                                    or (_in_eda | bool and _eda_single | bool)) else []) }}
+
+    - name: Build component unit list for this host
+      ansible.builtin.set_fact:
+        _app_units: >-
+          {{ (['automation-gateway', 'automation-gateway-proxy'] if _in_gateway | bool else [])
+             + (['automation-controller-task', 'automation-controller-web',
+                 'automation-controller-rsyslog', 'receptor'] if _in_controller | bool else [])
+             + ((['automation-hub-api', 'automation-hub-content', 'automation-hub-web']
+                 + (['automation-hub-worker-'] | product(range(1, (hub_workers | default(2) | int) + 1) | map('string')) | map('join') | list))
+                if _in_hub | bool else [])
+             + ((['automation-eda-api', 'automation-eda-web', 'automation-eda-daphne']
+                 + (['automation-eda-worker-'] | product(range(1, (eda_workers | default(2) | int) + 1) | map('string')) | map('join') | list)
+                 + (['automation-eda-activation-worker-'] | product(range(1, (eda_activation_workers | default(2) | int) + 1) | map('string')) | map('join') | list)
+                 + ['automation-eda-scheduler'])
+                if _in_eda | bool else []) }}
+
+    - name: Show the units this host will manage
+      ansible.builtin.debug:
+        msg: "{{ aap_state }}: {{ (_redis_units + _app_units) | join(', ') }}"
+
+    - name: Manage AAP user systemd units
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+      block:
+        - name: Start Redis units before components
+          ansible.builtin.systemd_service:
+            name: "{{ item }}"
+            scope: user
+            state: started
+            enabled: "{{ _enabled }}"
+          loop: "{{ _redis_units }}"
+          when: aap_state == 'started'
+
+        - name: Set component units to {{ aap_state }}
+          ansible.builtin.systemd_service:
+            name: "{{ item }}"
+            scope: user
+            state: "{{ aap_state }}"
+            enabled: "{{ _enabled }}"
+          loop: "{{ _app_units }}"
+
+        - name: Stop Redis units after components
+          ansible.builtin.systemd_service:
+            name: "{{ item }}"
+            scope: user
+            state: stopped
+            enabled: "{{ _enabled }}"
+          loop: "{{ _redis_units }}"
+          when: aap_state == 'stopped'
+
+- name: Wait for AAP APIs in {{ target_dc }}
+  hosts: "automationgateway:&{{ target_dc }}"
+  gather_facts: false
+  tasks:
+    - name: Wait for platform gateway and automation controller to answer
+      ansible.builtin.uri:
+        url: "https://{{ inventory_hostname }}{{ item }}"
+        validate_certs: "{{ aap_validate_certs | default(false) }}"
+        status_code: 200
+      loop:
+        - /api/gateway/v1/ping/
+        - /api/controller/v2/ping/
+      register: _ping
+      until: _ping.status == 200
+      retries: 60
+      delay: 10
+      delegate_to: localhost
+      when:
+        - aap_state == 'started'
+        - aap_wait_for_api | default(true) | bool
 ```
 
-#### Step 12: Verify AAP database connectivity to PostgreSQL VIP
+Place DC2 in standby:
 
 ```bash
-# From each AAP node, verify connectivity to local datacenter VIP
-# DC1 nodes:
-psql -h 10.1.2.100 -U aap -d awx -c "SELECT version();"
+cd /opt/aap
 
-# DC2 nodes:
-psql -h 10.2.2.100 -U aap -d awx -c "SELECT version();"
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped
+```
 
-# Verify VIP points to primary node
-psql -h 10.1.2.100 -U postgres -c "SELECT pg_is_in_recovery();"
+> **Critical:** Re-run this after every installer run.
+>
+> Each run of the containerized installer, including upgrades and configuration changes, enables and starts AAP services on all 16 nodes. Immediately afterward, run `aap-dc-state.yml -e target_dc=<standby dc> -e aap_state=stopped` to return the standby datacenter to standby.
+
+> **Tip:** Keep copies where failover runs.
+>
+> Copy `inventory` and `aap-dc-state.yml` to `/etc/aap-dr/` on each DC2 PostgreSQL node (the EFM post-promotion script in Step 13 uses them) and on your administrator host. Keep the copies in sync with the installer inventory, ideally from version control.
+
+#### Step 12: Verify AAP database connectivity through the global endpoint
+
+```bash
+# From any AAP node (both datacenters), confirm the global name resolves to the DC1 VIP
+dig +short pg-rw.example.com
+# Expected: 10.1.2.100
+
+# Verify the endpoint reaches a read-write primary (from any host with the psql client)
+psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"
 # Expected: f (false - this is the primary)
+
+# Verify DC2 is in standby (run from the administrator host)
+ansible dc2 -i inventory -m ansible.builtin.shell \
+  -a 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user list-units "automation-*" "redis-*" receptor.service --state=running --no-legend'
+# Expected: no output from any DC2 node
 ```
 
 </details>
@@ -884,7 +1038,7 @@ psql -h 10.1.2.100 -U postgres -c "SELECT pg_is_in_recovery();"
 
 **Duration:** Week 7-8
 
-**Key tasks:** Create EFM post-promotion script for AAP activation, configure global load balancer, set up monitoring and alerting, create operational runbooks
+**Key tasks:** Create EFM post-promotion script that moves the global database endpoint and runs the datacenter state playbook, configure global load balancer, set up monitoring and alerting, create operational runbooks
 
 <details markdown="1">
 <summary><strong>View detailed integration and automation steps →</strong></summary>
@@ -893,74 +1047,82 @@ psql -h 10.1.2.100 -U postgres -c "SELECT pg_is_in_recovery();"
 
 **/usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh:**
 
+The script does not hardcode any AAP host or service names. It moves the global database endpoint, waits for DNS to follow, and then calls the datacenter state playbook from Step 11.
+
 ```bash
 #!/bin/bash
-# EFM Post-Promotion Script: Start AAP containers in failover datacenter
+# EFM Post-Promotion Script: move pg-rw to this datacenter and start AAP here
+# Arguments (from script.post.promotion): %h %s %a %v
 
-set -e
+set -euo pipefail
 
-CLUSTER_NAME="$1"
-NODE_TYPE="$2"
 NODE_ADDRESS="$3"
-VIP_ADDRESS="$4"
+DR_DIR=/etc/aap-dr
+PG_RW_NAME=pg-rw.example.com
+DNS_WAIT=180
 
-# Determine datacenter
-if [[ "$NODE_ADDRESS" == *"dc2"* ]] || [[ "$NODE_ADDRESS" == "10.2"* ]]; then
-    DATACENTER="DC2"
-    GATEWAY_NODES=("gateway1-dc2" "gateway2-dc2")
-    CONTROLLER_NODES=("controller1-dc2" "controller2-dc2")
-    HUB_NODES=("hub1-dc2" "hub2-dc2")
-    EDA_NODES=("eda1-dc2" "eda2-dc2")
-else
-    echo "ERROR: Failover to DC1 not expected"
-    exit 1
-fi
+log() { logger -t efm-failover "$*"; echo "$*"; }
 
-# Start AAP containers by component type
-echo "Starting Platform Gateway nodes in $DATACENTER..."
-for node in "${GATEWAY_NODES[@]}"; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-gateway automation-gateway-proxy redis-tcp"
+# Map the promoted node to its datacenter
+case "$NODE_ADDRESS" in
+    10.2.2.*) TARGET_DC=dc2; DC_VIP=10.2.2.100 ;;
+    10.1.2.*)
+        # Local failover inside DC1: EFM moved the DC1 VIP, pg-rw already
+        # points at it, and AAP in DC1 reconnects on its own. Nothing to do.
+        log "Promotion within DC1 ($NODE_ADDRESS); AAP and pg-rw unchanged"
+        exit 0 ;;
+    *) log "ERROR: unknown node address $NODE_ADDRESS"; exit 1 ;;
+esac
+
+# 1. Point the global read-write endpoint at this datacenter's VIP
+log "Updating $PG_RW_NAME to $DC_VIP"
+"$DR_DIR/update-pg-rw-dns.sh" "$DC_VIP"
+
+# 2. Wait until DNS returns the new address
+for ((i = 0; i < DNS_WAIT; i += 5)); do
+    [[ "$(dig +short "$PG_RW_NAME" | tail -n1)" == "$DC_VIP" ]] && break
+    sleep 5
 done
+[[ "$(dig +short "$PG_RW_NAME" | tail -n1)" == "$DC_VIP" ]] || {
+    log "ERROR: $PG_RW_NAME does not resolve to $DC_VIP after ${DNS_WAIT}s"; exit 1; }
 
-echo "Starting Automation Controller nodes in $DATACENTER..."
-for node in "${CONTROLLER_NODES[@]}"; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
+# 3. Start every AAP service in this datacenter and wait for the APIs
+log "Starting AAP in $TARGET_DC"
+ansible-playbook -i "$DR_DIR/inventory" "$DR_DIR/aap-dc-state.yml" \
+    -e target_dc="$TARGET_DC" -e aap_state=started
 
-echo "Starting Automation Hub nodes in $DATACENTER..."
-for node in "${HUB_NODES[@]}"; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-
-echo "Starting Event-Driven Ansible nodes in $DATACENTER..."
-for node in "${EDA_NODES[@]}"; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
-
-# Wait for AAP API
-MAX_WAIT=300
-ELAPSED=0
-while [ $ELAPSED -lt $MAX_WAIT ]; do
-    if curl -k -s https://10.2.1.11/api/v2/ping/ | grep -q "200"; then
-        echo "AAP is ready in $DATACENTER"
-        break
-    fi
-    sleep 10
-    ELAPSED=$((ELAPSED + 10))
-done
-
-# Send notifications
-logger -t efm-failover "AAP activated in $DATACENTER"
-echo "WARNING: EDA rulebook activations require MANUAL restart via AAP UI or API" | logger -t efm-failover
+log "AAP activated in $TARGET_DC"
+log "WARNING: EDA rulebook activations require MANUAL restart via AAP UI or API"
 ```
 
-Make executable and configure SSH keys:
+**/etc/aap-dr/update-pg-rw-dns.sh** (environment-specific; BIND `nsupdate` example):
 
 ```bash
-chmod +x /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh
+#!/bin/bash
+# Usage: update-pg-rw-dns.sh <new VIP>
+set -euo pipefail
+nsupdate -k /etc/aap-dr/pg-rw.key <<EOF
+server ns1.example.com
+zone example.com
+update delete pg-rw.example.com A
+update add pg-rw.example.com 30 A $1
+send
+EOF
+```
 
-# Configure passwordless SSH from all PostgreSQL nodes to all AAP nodes
-# (Required for post-promotion script to start services)
+Replace the body with your DNS provider's equivalent (Infoblox WAPI, Route53 `change-resource-record-sets`, F5 GTM pool change). If your GSLB health-checks the database and moves `pg-rw` on its own, make this script a no-op and let step 2 of the post-promotion script wait for the GSLB.
+
+Place the post-promotion script on every PostgreSQL node referenced by `script.post.promotion` (on DC1 nodes it exits without action). Then set up the playbook and its dependencies on each DC2 PostgreSQL node:
+
+```bash
+sudo dnf -y install ansible-core bind-utils
+sudo install -d -m 0750 -o efm -g efm /etc/aap-dr
+# Copy inventory, aap-dc-state.yml, update-pg-rw-dns.sh (and any DNS key) into /etc/aap-dr/
+sudo chmod +x /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh /etc/aap-dr/update-pg-rw-dns.sh
+
+# The account EFM runs scripts as needs key-based SSH to every AAP node as the
+# AAP install user (ansible_user in the inventory). Test it:
+sudo -u efm ansible -i /etc/aap-dr/inventory dc2 -m ansible.builtin.ping
 ```
 
 #### Step 14: Configure Global Load Balancer
@@ -973,6 +1135,7 @@ chmod +x /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh
 - **User-facing RTO calculation:** Platform failover time (4 min) + DNS TTL (30-60s) = ~5 minutes total
 - **Health check interval:** 10 seconds with 2 consecutive failures before marking unhealthy
 - **Health check timeout:** 5 seconds
+- **Global database endpoint:** keep the `pg-rw.example.com` TTL at 30 seconds. AAP services in the failover datacenter start only after that record resolves to the new VIP, so its TTL adds directly to platform RTO.
 
 Example Route53 configuration:
 
@@ -1095,35 +1258,37 @@ ping 10.1.2.100
 # Verify new primary
 psql -h 10.1.2.100 -U postgres -c "SELECT pg_is_in_recovery();"
 # Expected: f (false)
+
+# Verify the global endpoint did not move and AAP is still healthy
+dig +short pg-rw.example.com
+# Expected: 10.1.2.100
+grep efm-failover /var/log/messages | tail -n1
+# Expected: "Promotion within DC1 (...); AAP and pg-rw unchanged"
+curl -k https://aap.example.com/api/gateway/v1/ping/
 ```
 
 #### Step 17: Test cross-datacenter failover (DC1 → DC2)
 
-```bash
-# Stop AAP in DC1
-for node in gateway1-dc1 gateway2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-gateway automation-gateway-proxy redis-tcp"
-done
-for node in controller1-dc1 controller2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
-for node in hub1-dc1 hub2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-for node in eda1-dc1 eda2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
+Run from the administrator host, in the directory holding `inventory` and `aap-dc-state.yml`:
 
-# Promote DC2 database to primary
+```bash
+# 1. Stop (and disable) AAP in DC1
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=stopped
+
+# 2. Promote DC2 database to primary
 ssh pg-dc2-1 "sudo -u enterprisedb /usr/edb/as16/bin/pg_ctl promote -D /var/lib/edb/as16/data"
 
-# Post-promotion script should start AAP in DC2
-# Monitor logs:
-tail -f /var/log/messages | grep efm-failover
+# 3. Run the post-promotion script by hand. pg_ctl promote bypasses EFM, so
+#    EFM does not call it. It moves pg-rw and starts AAP in DC2.
+ssh pg-dc2-1 "sudo -u efm /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh efm primary 10.2.2.21 10.2.2.100"
 
-# Verify AAP API in DC2
-curl -k https://10.2.1.11/api/v2/ping/
+# 4. Verify
+dig +short pg-rw.example.com
+# Expected: 10.2.2.100
+curl -k https://gateway1-dc2.example.com/api/gateway/v1/ping/
 ```
+
+To test the fully automated path instead, let EFM perform the promotion (for example `efm promote` on the DC2 cluster) and watch `grep efm-failover /var/log/messages` on pg-dc2-1.
 
 #### Step 18: Test failback procedure (DC2 → DC1)
 
@@ -1192,12 +1357,13 @@ Document actual failover times:
 | **Cross-DC Replication** | DC2 replicating from DC1 | `SELECT * FROM pg_stat_replication;` shows pg-dc2-1 |
 | **EFM Cluster** | Cluster status healthy | `/usr/edb/efm-4.7/bin/efm cluster-status efm` shows all nodes |
 | **VIP** | Virtual IP assigned to primary | `ping 10.1.2.100` resolves to pg-dc1-1 |
+| **Global DB Endpoint** | `pg-rw` follows the primary | `dig +short pg-rw.example.com` returns `10.1.2.100` from every AAP node |
 | **AAP DC1** | Services running | `podman ps` shows all containers on all DC1 AAP nodes |
-| **AAP DC2** | Services stopped | `podman ps` shows no containers on DC2 AAP nodes |
-| **Database Connectivity** | AAP can reach PostgreSQL VIP | `psql -h 10.1.2.100 -U aap -d awx` connects successfully |
+| **AAP DC2** | Services stopped and disabled | `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` reports no changes; `podman ps` shows no containers on DC2 AAP nodes |
+| **Database Connectivity** | AAP can reach the primary | `psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"` returns `f` |
 | **AAP API** | AAP API responding | `curl -k https://aap.example.com/api/v2/ping/` returns 200 |
 | **Local Failover** | EFM promotes local standby | Stop pg-dc1-1; pg-dc1-2 becomes primary within 60s |
-| **Cross-DC Failover** | EFM promotes DC2 and starts AAP | Promote pg-dc2-1; AAP starts in DC2 within 5 minutes |
+| **Cross-DC Failover** | EFM promotes DC2, moves `pg-rw`, and starts AAP | Promote pg-dc2-1; `pg-rw` resolves to `10.2.2.100` and AAP starts in DC2 within 5 minutes |
 | **GLB Routing** | Traffic redirects to DC2 | `curl https://aap.example.com` resolves to DC2 after failover |
 
 ### Health Check Commands
@@ -1270,48 +1436,31 @@ ssh pg-dc2-1 "psql -U postgres -c \"SELECT * FROM pg_stat_replication;\""
 
 # 4. Wait for minimal replication lag (< 5 seconds)
 
-# 5. Stop AAP in DC2
-for node in gateway1-dc2 gateway2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-gateway automation-gateway-proxy redis-tcp"
-done
-for node in controller1-dc2 controller2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
-for node in hub1-dc2 hub2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-for node in eda1-dc2 eda2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
+# 5. Stop (and disable) AAP in DC2 -- run from the administrator host
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped
 
 # 6. Promote DC1 back to primary
 ssh pg-dc1-1 "sudo -u enterprisedb /usr/edb/as16/bin/pg_ctl promote -D /var/lib/edb/as16/data"
 
-# 7. Configure DC2 as standby again
+# 7. Point the global endpoint back at the DC1 VIP and confirm
+ssh pg-dc2-1 "sudo -u efm /etc/aap-dr/update-pg-rw-dns.sh 10.1.2.100"
+dig +short pg-rw.example.com
+# Expected: 10.1.2.100 (wait for the 30s TTL if needed)
+
+# 8. Configure DC2 as standby again
 ssh pg-dc2-1 "sudo systemctl stop edb-as-16"
 ssh pg-dc2-1 "sudo -u enterprisedb rm -rf /var/lib/edb/as16/data/*"
 ssh pg-dc2-1 "sudo -u enterprisedb pg_basebackup -h pg-dc1-1 -U replicator \
     -D /var/lib/edb/as16/data -P -Xs -R --slot=pg_dc2_1_slot"
 ssh pg-dc2-1 "sudo systemctl start edb-as-16"
 
-# 8. Start AAP in DC1
-for node in gateway1-dc1 gateway2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-gateway automation-gateway-proxy redis-tcp"
-done
-for node in controller1-dc1 controller2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
-for node in hub1-dc1 hub2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-for node in eda1-dc1 eda2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
+# 9. Start (and enable) AAP in DC1; the playbook waits for the APIs
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=started
 
-# 9. Update Global Load Balancer back to DC1
+# 10. Update Global Load Balancer back to DC1
 
-# 10. Verify normal operations
-curl -k https://aap.example.com/api/v2/ping/
+# 11. Verify normal operations
+curl -k https://aap.example.com/api/gateway/v1/ping/
 ```
 
 </details>
@@ -1322,9 +1471,12 @@ curl -k https://aap.example.com/api/v2/ping/
 |---------|-------------|-----|
 | Replication lag increasing | WAN bandwidth saturated or high latency | Verify network connectivity; check `pg_stat_replication` for `write_lag`, `flush_lag`, `replay_lag` |
 | EFM failover does not trigger | `auto.failover=false` or insufficient quorum | Verify EFM properties; ensure majority of nodes can communicate |
-| AAP containers fail to start in DC2 | Database not ready or incorrect connection string | Verify PostgreSQL VIP is accessible from AAP nodes; test with `psql -h 10.2.2.100 -U aap -d awx` |
+| AAP containers fail to start in DC2 | `pg-rw` still resolves to the old VIP, or the database is still in recovery | Check `dig +short pg-rw.example.com` from a DC2 AAP node; test with `psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"` (expect `f`) |
+| Post-promotion script exits with "does not resolve" | DNS update failed or TTL longer than `DNS_WAIT` | Run `/etc/aap-dr/update-pg-rw-dns.sh <VIP>` by hand and check the DNS server logs; lower the `pg-rw` TTL or raise `DNS_WAIT` |
+| DC2 services running after an upgrade or installer re-run | The containerized installer enables and starts services on every node | Run `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` after every installer run |
+| `Failed to connect to bus` from the playbook | Lingering not enabled for the install user | Run `loginctl enable-linger <install_user>` on the affected AAP node |
 | Cross-DC replication stopped | Replication slot removed or network partition | Recreate replication slot; verify VPN/Direct Connect connectivity |
-| Post-promotion script timeout | SSH keys not configured or AAP startup slow | Verify passwordless SSH from PostgreSQL nodes to AAP nodes; increase `script.timeout` in EFM properties |
+| Post-promotion script timeout | SSH keys not configured or AAP startup slow | As the EFM script account, run `ansible -i /etc/aap-dr/inventory dc2 -m ansible.builtin.ping`; increase `script.timeout` in EFM properties |
 
 ---
 
@@ -1339,8 +1491,14 @@ curl -k https://aap.example.com/api/v2/ping/
 echo "Checking AAP DC1..."
 /usr/local/bin/check-aap-health.sh https://10.1.1.11
 
-echo "Checking PostgreSQL DC1..."
-/usr/local/bin/check-postgres-health.sh 10.1.2.100
+echo "Checking PostgreSQL primary through the global endpoint..."
+/usr/local/bin/check-postgres-health.sh pg-rw.example.com
+dig +short pg-rw.example.com   # Expected: 10.1.2.100 during normal operations
+
+echo "Checking DC2 AAP services are still in standby (check mode, changes nothing)..."
+cd /opt/aap
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped --check
+# Expected: changed=0 on every DC2 host
 
 echo "Checking PostgreSQL DC2 replication..."
 ssh pg-dc1-1 "psql -U postgres -c \"SELECT application_name, state, sync_state, write_lag, flush_lag, replay_lag FROM pg_stat_replication WHERE application_name='pg-dc2-1';\""
@@ -1351,46 +1509,29 @@ echo "Checking EFM cluster status..."
 
 ### Emergency Failover to DC2
 
+Use this when EFM did not fail over automatically (for example with `auto.failover=false` at the Walk maturity level). Run from the administrator host:
+
 ```bash
-# /usr/local/bin/manual-failover-dc2.sh
+cd /opt/aap
 
-# Stop AAP in DC1
-for node in gateway1-dc1 gateway2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-gateway automation-gateway-proxy redis-tcp"
-done
-for node in controller1-dc1 controller2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
-for node in hub1-dc1 hub2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-for node in eda1-dc1 eda2-dc1; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl stop --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
+# 1. Stop (and disable) AAP in DC1. If DC1 is down, unreachable hosts are
+#    expected; confirm they are really down before continuing.
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=stopped
 
-# Promote DC2 database
+# 2. Promote DC2 database
 ssh pg-dc2-1 "sudo -u enterprisedb /usr/edb/as16/bin/pg_ctl promote -D /var/lib/edb/as16/data"
 
-# Start AAP in DC2
-for node in gateway1-dc2 gateway2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-gateway automation-gateway-proxy redis-tcp"
-done
-for node in controller1-dc2 controller2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
-done
-for node in hub1-dc2 hub2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-hub-web automation-hub-api automation-hub-content automation-hub-worker-1 automation-hub-worker-2 redis-tcp redis-unix"
-done
-for node in eda1-dc2 eda2-dc2; do
-    ssh "$node" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); systemctl start --user automation-eda-api automation-eda-web automation-eda-daphne automation-eda-worker-1 automation-eda-worker-2 automation-eda-activation-worker-1 automation-eda-activation-worker-2 automation-eda-scheduler redis-tcp"
-done
+# 3. Move pg-rw to the DC2 VIP and start AAP in DC2 (same script EFM runs)
+ssh pg-dc2-1 "sudo -u efm /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh efm primary 10.2.2.21 10.2.2.100"
 
-# Update Global Load Balancer
-echo "Update GLB to route to DC2"
+# 4. Update Global Load Balancer to route to DC2 (if it did not follow health checks)
 
-# CRITICAL: Manually restart EDA activations
-echo "MANUAL INTERVENTION REQUIRED: Restart EDA rulebook activations via AAP UI"
+# 5. CRITICAL: Manually restart EDA activations (see below)
 ```
+
+> **Warning:** Never run both datacenters at once.
+>
+> With every node pointed at `pg-rw`, starting AAP in DC2 while DC1 is still running makes both sites write to the same database. Always complete step 1 (or confirm that DC1 is down) before step 3.
 
 ### Post-Failover EDA Activation Restart
 
@@ -1427,17 +1568,19 @@ curl -k -X POST -H "Authorization: Bearer ${AAP_TOKEN}" \
 # 1. Drain jobs
 # (Manual via AAP UI or API)
 
-# 2. Stop services
-ssh controller1-dc1 "export XDG_RUNTIME_DIR=/run/user/\$(id -u);  systemctl stop --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
+# 2. Stop services on that node only (the playbook works out which units)
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=stopped \
+  --limit controller1-dc1.example.com
 
 # 3. Perform maintenance
-ssh controller1-dc1 "dnf update -y && reboot"
+ssh controller1-dc1 "sudo dnf update -y && sudo reboot"
 
-# 4. Start services
-ssh controller1-dc1 "export XDG_RUNTIME_DIR=/run/user/\$(id -u);  systemctl start --user automation-controller-web automation-controller-task automation-controller-rsyslog receptor redis-unix"
+# 4. Start (and re-enable) services on that node
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=started \
+  --limit controller1-dc1.example.com
 
-# 5. Verify health
-curl -k https://controller1-dc1/api/v2/ping/
+# 5. Verify health through the platform gateway
+curl -k https://aap.example.com/api/controller/v2/ping/
 ```
 
 ---
@@ -1460,7 +1603,8 @@ By implementing this multi-datacenter Active-Passive DR architecture, you have d
 - **RPO < 5 seconds** -- streaming replication protects against data loss for mission-critical automation workflows
 - **Production-validated topology** -- based on Red Hat's Container Enterprise Topology extended to multi-datacenter configuration
 - **Complete operational runbook** -- daily health checks, emergency failover procedures, and failback validation commands
-- **Automated orchestration** -- EFM post-promotion script coordinates database promotion and AAP service activation without operator intervention
+- **Automated orchestration** -- EFM post-promotion script moves the global database endpoint and runs an Ansible playbook that activates AAP in the surviving datacenter without operator intervention
+- **Inventory-driven operations** -- `dc1` and `dc2` inventory groups tell one playbook which services to start or stop on which nodes, for installs, upgrades, failover, failback, and maintenance
 
 **Infrastructure scale:**
 
@@ -1485,8 +1629,8 @@ This architecture ensures automation availability for workflows that cannot tole
 
 ---
 
-**Document Version:** 1.2
-**Last Review:** 2026-11-09
+**Document Version:** 1.3
+**Last Review:** 2026-12-04
 **Based On:** AAP Containerized Multi-Datacenter DR Architecture v2.0 (2026-03-31)
 
 {% endraw %}
