@@ -579,8 +579,11 @@
       "url": "https://ansible-tmm.github.io/solution-guides/README-Security-Automation",
       "status": "wip",
       "type": "foundational",
-      "owner": "IPvSean",
-      "co_owners": [],
+      "owner": "nmartins0611",
+      "co_owners": [
+        "packermatt",
+        "trmcconn"
+      ],
       "parent": null,
       "children": [
         "README-Security-Use-Case-01-Compliance",
