@@ -54,6 +54,11 @@ def main() -> int:
             errors.append(f"{slug}: path missing on disk ({path.name})")
         if entry.get("status") == "published" and not entry.get("owner"):
             errors.append(f"{slug}: published entry missing owner")
+        co_owners = entry.get("co_owners", [])
+        if not isinstance(co_owners, list) or any(
+            not isinstance(person, str) or not person for person in co_owners
+        ):
+            errors.append(f"{slug}: co_owners must be a list of GitHub logins")
         if entry.get("status") == "redirect" and not entry.get("redirects_to"):
             errors.append(f"{slug}: redirect missing redirects_to")
 

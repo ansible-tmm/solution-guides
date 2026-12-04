@@ -3,7 +3,8 @@
 
 Re-run when adding/renaming guides or promoting WIP -> published.
 Owner values are seeded from git (file-add author) and may be edited by hand in the JSON afterward.
-If you re-run this script after hand-edits, pass --keep-owners to preserve existing owner fields.
+co_owners is hand-maintained and is not seeded from git.
+If you re-run this script after hand-edits, pass --keep-owners to preserve owner and co_owners.
 """
 
 from __future__ import annotations
@@ -221,15 +222,17 @@ def main() -> None:
     parser.add_argument(
         "--keep-owners",
         action="store_true",
-        help="Preserve owner values from an existing guides-catalog.json",
+        help="Preserve owner and co_owners from an existing guides-catalog.json",
     )
     args = parser.parse_args()
 
     existing_owners: dict[str, str | None] = {}
+    existing_co_owners: dict[str, list[str]] = {}
     if args.keep_owners and OUT.exists():
         prev = json.loads(OUT.read_text())
         for g in prev.get("guides", []):
             existing_owners[g["slug"]] = g.get("owner")
+            existing_co_owners[g["slug"]] = list(g.get("co_owners") or [])
 
     card_status, card_tags = parse_cards()
     redirects = detect_redirects()
@@ -245,6 +248,7 @@ def main() -> None:
         seen.add(slug)
         if args.keep_owners and slug in existing_owners:
             entry["owner"] = existing_owners[slug]
+            entry["co_owners"] = existing_co_owners.get(slug, [])
         guides.append(entry)
 
     for slug, status in sorted(card_status.items()):
@@ -259,6 +263,7 @@ def main() -> None:
                 "status": status,
                 "type": card_type(card_tags[slug]),
                 "owner": git_first_author(path),
+                "co_owners": [],
                 "parent": parent_of.get(slug),
                 "children": CHILDREN.get(slug, []),
                 "redirects_to": None,
@@ -280,6 +285,7 @@ def main() -> None:
                     "status": child_status,
                     "type": "use-case",
                     "owner": git_first_author(path),
+                    "co_owners": [],
                     "parent": parent,
                     "children": [],
                     "redirects_to": None,
@@ -298,6 +304,7 @@ def main() -> None:
                 "status": "redirect",
                 "type": "redirect",
                 "owner": None,
+                "co_owners": [],
                 "parent": None,
                 "children": [],
                 "redirects_to": target,
@@ -320,6 +327,7 @@ def main() -> None:
                     "status": "redirect",
                     "type": "redirect",
                     "owner": None,
+                    "co_owners": [],
                     "parent": None,
                     "children": [],
                     "redirects_to": target,
@@ -334,6 +342,7 @@ def main() -> None:
                 "status": "meta",
                 "type": "meta",
                 "owner": git_first_author(path.name),
+                "co_owners": [],
                 "parent": None,
                 "children": [],
                 "redirects_to": None,
@@ -362,7 +371,7 @@ def main() -> None:
             "exclude": ["wip", "redirect", "meta"],
             "note": (
                 "Ingest every entry where status == published. "
-                "Owner is for TMM ops and may be edited by hand."
+                "Owner and co_owners are for TMM ops and may be edited by hand."
             ),
         },
         "guides": guides,

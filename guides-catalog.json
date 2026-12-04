@@ -21,6 +21,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "roreed33",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -32,6 +33,7 @@
       "status": "published",
       "type": "solution",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -43,6 +45,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "kkmedlin",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -54,6 +57,7 @@
       "status": "published",
       "type": "solution",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": null,
       "children": [
         "README-AIOps-Use-Case-01-Incident-Ticket-Enrichment",
@@ -72,6 +76,7 @@
       "status": "published",
       "type": "solution",
       "owner": "leogallego",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -83,6 +88,7 @@
       "status": "published",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -94,6 +100,7 @@
       "status": "published",
       "type": "solution",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -105,6 +112,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -116,6 +124,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -127,6 +136,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -138,6 +148,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -149,6 +160,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -160,6 +172,7 @@
       "status": "published",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-AIOps",
       "children": [],
       "redirects_to": null
@@ -171,6 +184,7 @@
       "status": "published",
       "type": "solution",
       "owner": "amoyament",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -182,6 +196,7 @@
       "status": "published",
       "type": "solution",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -193,6 +208,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "leogallego",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -204,6 +220,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -215,6 +232,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -226,6 +244,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "chadmf",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -237,6 +256,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -248,6 +268,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -259,6 +280,7 @@
       "status": "published",
       "type": "solution",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -270,6 +292,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -281,6 +304,7 @@
       "status": "published",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -292,6 +316,7 @@
       "status": "published",
       "type": "solution",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -303,6 +328,7 @@
       "status": "published",
       "type": "solution",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -314,6 +340,7 @@
       "status": "published",
       "type": "solution",
       "owner": "mattyee",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -325,6 +352,7 @@
       "status": "published",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -336,6 +364,7 @@
       "status": "published",
       "type": "implementation",
       "owner": "nmartins0611",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -347,6 +376,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "HichamMourad",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -358,6 +388,7 @@
       "status": "wip",
       "type": "implementation",
       "owner": "leogallego",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -369,6 +400,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -379,7 +411,10 @@
       "url": "https://ansible-tmm.github.io/solution-guides/README-Network-Automation",
       "status": "wip",
       "type": "foundational",
-      "owner": "IPvSean",
+      "owner": "leogallego",
+      "co_owners": [
+        "dafmendo"
+      ],
       "parent": null,
       "children": [
         "README-Network-Use-Case-01-Config-Backup-Restore",
@@ -401,6 +436,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -412,6 +448,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -423,6 +460,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -434,6 +472,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -445,6 +484,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -456,6 +496,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -467,6 +508,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -478,6 +520,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -489,6 +532,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Network-Automation",
       "children": [],
       "redirects_to": null
@@ -500,6 +544,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "aBlock",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -511,6 +556,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -522,6 +568,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -533,6 +580,7 @@
       "status": "wip",
       "type": "foundational",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [
         "README-Security-Use-Case-01-Compliance",
@@ -553,6 +601,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -564,6 +613,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -575,6 +625,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -586,6 +637,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -597,6 +649,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -608,6 +661,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -619,6 +673,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -630,6 +685,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
@@ -641,6 +697,7 @@
       "status": "wip",
       "type": "solution",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -652,6 +709,7 @@
       "status": "wip",
       "type": "foundational",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [
         "README-Virtualization-Use-Case-01-Discover-and-Analyze",
@@ -673,6 +731,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -684,6 +743,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -695,6 +755,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -706,6 +767,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -717,6 +779,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -728,6 +791,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -739,6 +803,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -750,6 +815,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -761,6 +827,7 @@
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
@@ -772,6 +839,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-AIOps-Use-Case-01-Incident-Ticket-Enrichment"
@@ -783,6 +851,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-Splunk-Security-EDA"
@@ -794,6 +863,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-Splunk-Security-EDA"
@@ -805,6 +875,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-NetBox-EDA"
@@ -816,6 +887,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-NetBox-EDA"
@@ -827,6 +899,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-AIOps-ServiceNow"
@@ -838,6 +911,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "README-ZTA-with-AAP"
@@ -849,6 +923,7 @@
       "status": "redirect",
       "type": "redirect",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": "best-practices"
@@ -860,6 +935,7 @@
       "status": "meta",
       "type": "meta",
       "owner": "anshulbehl",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -871,6 +947,7 @@
       "status": "meta",
       "type": "meta",
       "owner": "IPvSean",
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
