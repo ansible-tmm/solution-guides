@@ -699,8 +699,10 @@
       "url": "https://ansible-tmm.github.io/solution-guides/README-Self-Healing-VMs-OpenShift",
       "status": "wip",
       "type": "solution",
-      "owner": "IPvSean",
-      "co_owners": [],
+      "owner": "rlopez133",
+      "co_owners": [
+        "ccydylo-stack"
+      ],
       "parent": null,
       "children": [],
       "redirects_to": null
@@ -711,8 +713,10 @@
       "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization",
       "status": "wip",
       "type": "foundational",
-      "owner": "IPvSean",
-      "co_owners": [],
+      "owner": "rlopez133",
+      "co_owners": [
+        "ccydylo-stack"
+      ],
       "parent": null,
       "children": [
         "README-Virtualization-Use-Case-01-Discover-and-Analyze",
