@@ -11,7 +11,7 @@
       "redirect",
       "meta"
     ],
-    "note": "Ingest every entry where status == published. Owner is for TMM ops and may be edited by hand."
+    "note": "Ingest every entry where status == published. Owner and co_owners are for TMM ops and may be edited by hand."
   },
   "guides": [
     {
