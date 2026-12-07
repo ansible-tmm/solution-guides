@@ -9,7 +9,7 @@ permalink: /updates/
 </div>
 
 <!-- BEGIN:AUTO-UPDATES -->
-*Rolling window: 2026-10-31 to 2026-11-30. Regenerated weekly from git history.*
+*Rolling window: 2026-11-07 to 2026-12-07. Regenerated weekly from git history.*
 
 ### New guides
 
@@ -45,6 +45,7 @@ permalink: /updates/
 - [Lifecycle management]({{ "/README-Virtualization-Use-Case-08-Lifecycle-Management" | relative_url }}) -- Align Virtualization foundational guide with AVA 301 use cases
 - [Event-driven remediation]({{ "/README-Virtualization-Use-Case-09-Event-Driven-Remediation" | relative_url }}) -- Align Virtualization foundational guide with AVA 301 use cases
 - [Virtualization automation with Ansible]({{ "/README-Virtualization" | relative_url }}) -- Scaffold foundational Network, Security, and Virtualization guides
+- [ZTA]({{ "/README-ZTA" | relative_url }}) -- Add machine-readable guides catalog for RAG ingestion.
 
 ### Guide updates
 
@@ -78,7 +79,7 @@ permalink: /updates/
 - [Configuring Ansible Lightspeed intelligent assistant with Red Hat AI Inference Server on RHEL]({{ "/README-Intelligent-Assistant-RHAIIS" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
 - [NetBox SoT EDA Config]({{ "/README-NetBox-SoT-EDA-Config" | relative_url }}): Merge NetBox SoT and WAN guides into one multi-use-case Solution Guide
 - [NetBox WAN EDA Failover]({{ "/README-NetBox-WAN-EDA-Failover" | relative_url }}): Merge NetBox SoT and WAN guides into one multi-use-case Solution Guide
-- [Using Event-Driven Ansible to Consume OpenShift API Resources With Kafka]({{ "/README-OpenShift-EDA-Kafka" | relative_url }}): Revert accidental merge of outdated main history.
+- [Using Event-Driven Ansible to Consume OpenShift API Resources With Kafka]({{ "/README-OpenShift-EDA-Kafka" | relative_url }}): Fix OpenShift EDA validation naming and callout typos.
 - [RHEL Patching with Red Hat Lightspeed and Ansible MCP Server]({{ "/README-Patching-RHEL" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
 - [AIOps with AWS SQS and Event-Driven Ansible]({{ "/README-SQS" | relative_url }}): Point guide outbound links at their final redirect destinations. (#106)
 - [RHEL 9 STIG and CIS compliance scanning with Ansible]({{ "/README-STIG-CIS-compliance" | relative_url }}): Fix STIG guide page metadata
@@ -88,6 +89,9 @@ permalink: /updates/
 
 ### Site and tooling
 
+- Promote OpenShift EDA solution
+- ci: auto-refresh guides-catalog.json on main
+- Add machine-readable guides catalog for RAG ingestion.
 - Show the AWS event signup banner through Dec 4.
 - docs: promote LogicMonitor catalog card to published
 - Explain Excluded links in the weekly link-check report. (#107)
@@ -100,11 +104,8 @@ permalink: /updates/
 - Use radio buttons for category filters
 - Make category filters exclusive and keep foundational on top
 - Add OpenShift light/dark logos to Self-healing VMs guide
-- Codify Foundational guides as a Solution Guide subclass
-- Tag AI-Assisted Ansible Developer Experience as AIOps
-- Add AIOps category pills to AI Implementation Guide cards
 
-_…and 11 more site commits in this window._
+_…and 12 more site commits in this window._
 
 <!-- END:AUTO-UPDATES -->
 
