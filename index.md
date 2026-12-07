@@ -929,6 +929,131 @@ patternfly: true
         </div>
       </a>
 
+      <a href="{{ '/README-Windows-Estate-Onboarding' | relative_url }}" class="card-link" data-tags="windows,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Standardize Windows server onboarding</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Move a Windows server from directory onboarding through baseline configuration, IIS deployment, and management registration with a consistent, auditable readiness record.
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ '/README-Windows-IIS-Deployment' | relative_url }}" class="card-link" data-tags="windows,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Deploy and validate IIS web applications</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Deploy an IIS application with a dedicated identity, HTTPS binding, and an application health gate, replacing independent scripts and manual cutovers.
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ '/README-Windows-SCOM-Remediation' | relative_url }}" class="card-link" data-tags="windows,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Resolve known Windows service incidents from SCOM alerts</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Route a known SCOM incident through Event-Driven Ansible, controlled remediation, health verification, and escalation instead of manual triage.
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ '/README-Windows-SCVMM-HyperV-Provisioning' | relative_url }}" class="card-link" data-tags="windows,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Provision Windows virtual machines with SCVMM and Hyper-V</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Provision a template-based Windows VM and bring it into domain inventory and baseline management, instead of leaving it ready in the virtualization platform but not in operations.
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ '/README-Windows-Patching-Pipeline' | relative_url }}" class="card-link" data-tags="windows,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Patch Windows servers in stages with health checks</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Apply approved Windows updates in controlled rings with reboot coordination, health checks, and compliance evidence.
+          </div>
+        </div>
+      </a>
+
       <a href="{{ '/README-AAP-HA-DR-OpenShift' | relative_url }}" class="card-link" data-tags="cloudnativepg,implementation,published">
         <div class="pf-v6-c-card">
           <div class="pf-v6-c-card__header">
