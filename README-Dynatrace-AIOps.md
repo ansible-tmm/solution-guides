@@ -26,7 +26,7 @@
 
 When a service degrades, Dynatrace does not just report that something is wrong. It correlates the symptoms across the dependency map and names the single entity that caused them, which services are affected downstream, and how severe the impact is. Detection is only half the job. In most organizations the response to a Dynatrace problem is still a page to an on-call engineer who reads the root cause, opens a playbook, and runs the same remediation they ran last month.
 
-That remediation usually already exists as Ansible automation. Service restarts, connection-pool recycling, log reclamation, and patch runs are built by the teams who own the infrastructure, reviewed through pull requests, and promoted through change management. Event-Driven Ansible turns that existing library into a **governed remediation layer that Dynatrace can trigger directly**. A rulebook matches the problem to the right job template, automation controller executes it with full RBAC and credential isolation, and the result is posted back onto the Dynatrace problem timeline.
+That remediation usually already exists as Ansible automation. Service restarts, connection-pool recycling, log reclamation, and patch runs are built by the teams who own the infrastructure, reviewed through pull requests, and promoted through change management. **Red Hat Ansible Automation Platform (AAP)** is where that automation already runs under governance. **Event-Driven Ansible (EDA)** is the event-to-automation capability inside AAP, not a separate product, and it turns that existing library into a **governed remediation layer that Dynatrace can trigger directly**. A rulebook matches the problem to the right job template, automation controller executes it with full RBAC and credential isolation, and the result is posted back onto the Dynatrace problem timeline.
 
 This guide covers both directions Dynatrace can drive Event-Driven Ansible: **Dynatrace pushes** problems into EDA through the Red Hat Ansible workflow action, or **EDA pulls** them from the Dynatrace Problems API. Both are generally available, both run the same remediation content, and both can run side by side.
 
@@ -44,7 +44,7 @@ Modern observability platforms are very good at detecting anomalies, identifying
 
 Enterprises have already invested heavily in Ansible automation. The challenge is not writing more playbooks. It is connecting the right playbook to the right signal at the right time, without a human in the middle interpreting the alert and locating the automation that answers it.
 
-[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible) is the component that closes that gap:
+[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible), a capability of Ansible Automation Platform rather than a separate product, is what closes that gap:
 
 - **Rulebooks** replace manual triage with deterministic routing. A condition matches the incoming Dynatrace problem on name, category, severity, or entity, and fires the matching job template. The routing logic is version-controlled in Git and reviewable like any other code.
 - **Source plugins** connect EDA to the event producer. Dynatrace ships two in a certified collection, covering both the push and the pull direction.
@@ -78,10 +78,10 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Components
 
-**Red Hat Ansible Automation Platform, the automation layer:**
+**Red Hat Ansible Automation Platform (AAP), the automation layer:**
 
-- **[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible)**: rulebook conditions, event-stream ingestion, and `run_job_template` actions
 - **[automation controller](https://www.redhat.com/en/technologies/management/ansible)**: governed job template execution with RBAC, credential injection, audit trail, and approval workflows
+- **[Event-Driven Ansible](https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible)**: included in the AAP subscription; rulebook conditions, event-stream ingestion, and `run_job_template` actions
 - **[`dynatrace.event_driven_ansible`](https://console.redhat.com/ansible/automation-hub/collections/published/dynatrace/event_driven_ansible/details)**: the certified collection providing the `dt_webhook` and `dt_esa_api` source plugins
 
 **Dynatrace, the detection layer:**
@@ -115,7 +115,9 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Red Hat Ansible Automation Platform
 
-**Ansible Automation Platform 2.5+** is required for Event-Driven Ansible controller and for simplified event routing (event streams), which removes the need for a custom decision environment on the push path.
+This solution requires a **Red Hat Ansible Automation Platform** subscription. The Event-Driven Ansible capabilities used throughout this guide are included in that subscription, not licensed as a separate SKU.
+
+**Ansible Automation Platform 2.5+** is required for Event-Driven Ansible and for simplified event routing (event streams), which removes the need for a custom decision environment on the push path.
 
 ### Featured Ansible Content Collections
 
@@ -132,7 +134,7 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 | System | Required | Notes |
 |--------|----------|-------|
 | Dynatrace SaaS or Managed | Yes | Access token with `events.ingest`, `problems.read`, `problems.write` |
-| Event-Driven Ansible controller | Yes | Rulebook activations and event streams |
+| Event-Driven Ansible in AAP | Yes | Rulebook activations and event streams |
 | automation controller | Yes | Executes every remediation; job template execute permission for the EDA service account |
 | Dynatrace Workflows | Path A only | Used to filter, enrich, and forward the problem to EDA |
 | EdgeConnect | Optional | Required only if Dynatrace SaaS cannot reach your AAP gateway directly |
@@ -140,7 +142,7 @@ Dynatrace also ships and certifies the Ansible content itself. The [`dynatrace.e
 
 ### Technical Requirements
 
-Ansible Automation Platform supplies the entire runtime for this solution. Event-Driven Ansible controller, automation controller, and the supported decision and execution environments all ship with the platform subscription, so there is no separate Ansible runtime to install, patch, or support.
+Ansible Automation Platform supplies the entire runtime for this solution. Event-Driven Ansible, automation controller, and the supported decision and execution environments all ship with the AAP subscription, so there is no separate Ansible runtime to install, patch, or support.
 
 The component versions below are listed for completeness. The Red Hat base images already satisfy them, and they only become something you handle directly when you build the custom decision environment in Step 8.
 
@@ -391,7 +393,7 @@ state:app-states:delete
 |-------|-------|
 | **Connection name** | `EDA - Production` |
 | **Event stream** | Enabled |
-| **Controller URL** | The event stream URL from Step 4 |
+| **Controller URL** (the Dynatrace UI label) | The AAP event stream URL from Step 4 |
 | **Token** | The `Token Event Stream` token from Step 4 |
 
 4. If your AAP gateway is not reachable from Dynatrace SaaS, configure a tunnel at **Settings > General > External Requests > EdgeConnect** with a host pattern matching your gateway. EdgeConnect makes only an outbound WSS/443 connection, so no inbound firewall rule is needed.
@@ -450,7 +452,7 @@ workflow:
       predecessors: []
     send_to_eda:
       name: send_to_eda
-      description: Send the problem to the Event-Driven Ansible controller
+      description: Send the problem to Event-Driven Ansible in AAP
       action: dynatrace.redhat.ansible:send-event-to-eda
       input:
         eventData: '{{ result("build_payload") }}'
@@ -530,7 +532,7 @@ Create the rulebook activation:
 | **Project** | `Dynatrace AIOps` (the Git repo holding the rulebook) |
 | **Rulebook** | `dynatrace_remediation.yml` |
 | **Decision environment** | Stock Red Hat decision environment |
-| **Credential** | automation controller credential, for `run_job_template` |
+| **Credential** | A `Red Hat Ansible Automation Platform` credential, for `run_job_template` |
 | **Event streams** | Map the declared `ansible.eda.webhook` source to the `Dynatrace Problems` event stream |
 | **Restart policy** | `Always` |
 
@@ -542,7 +544,7 @@ Create the rulebook activation:
 
 **Operational Impact:** Low
 
-On AAP releases without event streams, use the `dt_webhook` source plugin instead. Disable **Event stream** on the Dynatrace connection and set the Controller URL to `http://<eda-host>:<port>`.
+On AAP releases without event streams, use the `dt_webhook` source plugin instead. Disable **Event stream** on the Dynatrace connection and set **Controller URL** (the Dynatrace UI label) to `http://<eda-host>:<port>`.
 
 ```yaml
 ---
@@ -854,7 +856,7 @@ Teams already running [Site Reliability Guardian](https://docs.dynatrace.com/doc
 | EDA service account | RBAC is scoped, not org-wide | The account can execute the remediation templates and nothing else |
 | Event stream (Path A) | Stream is created and credentialed | Event stream detail page shows the external URL |
 | Dynatrace connection (Path A) | Connection reaches AAP | The workflow's **Run** button completes the `send_to_eda` task |
-| Rulebook activation | Activation is running | Event-Driven Ansible controller shows status **Running** |
+| Rulebook activation | Activation is running | AAP shows the rulebook activation status **Running** |
 | Event delivery | The event reaches the rulebook | Activation log shows the received event JSON |
 | Condition match | The intended rule fires | Activation log names the matched rule, not the catch-all debug rule |
 | Job launch | EDA launched the template | automation controller job history shows a new job with the expected extra vars |
@@ -949,7 +951,7 @@ The single retry on the health check is normal and worth leaving in the expected
 
 ## ROI Recap
 
-Connecting Dynatrace to Event-Driven Ansible turns an existing automation library into a governed, event-driven remediation pipeline:
+Connecting Dynatrace to Event-Driven Ansible in Ansible Automation Platform turns an existing automation library into a governed, event-driven remediation pipeline:
 
 - **Reuse, not reinvention**: the playbooks that run are the ones your teams already built and promoted. Dynatrace supplies the trigger and the root cause, EDA supplies the routing, automation controller supplies the governance
 - **MTTR reduction**: automated response compresses resolution from hours of triage, handoff, and manual execution into minutes of detect, route, fix, verify
@@ -983,7 +985,7 @@ Capture these before enabling automated remediation. A baseline is what makes th
 
 | Resource | What you get |
 |----------|-------------|
-| <a target="_blank" href="https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible">Event-Driven Ansible</a> | Product overview for the event-processing layer both paths rely on |
+| <a target="_blank" href="https://www.redhat.com/en/technologies/management/ansible/event-driven-ansible">Event-Driven Ansible</a> | Overview of the AAP event-processing capability both paths rely on |
 | <a target="_blank" href="https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.5/html/using_automation_decisions/simplified-event-routing">Simplified event routing (event streams)</a> | How to create the event stream and credential used in Path A |
 | <a target="_blank" href="https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.5/html/using_automation_decisions/eda-decision-environments">Decision environments</a> | Building the custom image required by `dt_webhook` and `dt_esa_api` |
 | <a target="_blank" href="https://console.redhat.com/ansible/automation-hub/collections/published/dynatrace/event_driven_ansible/details">dynatrace.event_driven_ansible on automation hub</a> | Certified collection details, versions, and install instructions |
@@ -994,7 +996,7 @@ Capture these before enabling automated remediation. A baseline is what makes th
 | Resource | What you get |
 |----------|-------------|
 | <a target="_blank" href="https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/default-workflow-actions/actions/red-hat/redhat-even-driven-ansible">Red Hat Event-Driven Ansible workflow action</a> | Connection fields, permissions, and the `send-event-to-eda` action (Path A) |
-| <a target="_blank" href="https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/default-workflow-actions/actions/red-hat/redhat-ansible">Red Hat Automation Controller workflow action</a> | The companion action for launching job templates directly |
+| <a target="_blank" href="https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/default-workflow-actions/actions/red-hat/redhat-ansible">Red Hat Automation Controller workflow action</a> (Dynatrace's own page title) | The companion action, which calls the AAP API to launch job templates directly |
 | <a target="_blank" href="https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/trigger/event-trigger">Workflow event triggers</a> | Problem and Davis event triggers, filter fields, and payload access |
 | <a target="_blank" href="https://docs.dynatrace.com/docs/discover-dynatrace/references/dynatrace-api/environment-api/events-v2/post-event">Events API v2 ingest</a> | Posting `CUSTOM_ANNOTATION` and `CUSTOM_DEPLOYMENT` events back to Dynatrace |
 | <a target="_blank" href="https://docs.dynatrace.com/docs/dynatrace-api/environment-api/problems-v2/comments/post-comment">Problems API v2 comments</a> | Exact request body for commenting on a problem |
