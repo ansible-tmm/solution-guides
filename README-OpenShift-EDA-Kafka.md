@@ -542,7 +542,7 @@ oc wait kafkasink/openshift-resources \
 >
 > ```shell
 > oc get kafka cluster -n kafka -o jsonpath='{.status.listeners[?(@.name=="external")].bootstrapServers}' | cut -d: -f1
->```
+> ```
 
 ### 5. Create APIServerSource to Watch Namespaces
 
@@ -948,7 +948,7 @@ Enter the following in the _Create Inventory_ form:
 | **Name** | `localhost` |
 | **Organization** | `Default` |
 
-Next, create a _localhost_ host on the _Hosts_ tab by entering `localhost` as the name of the host on the host creation form..
+Next, create a _localhost_ host on the _Hosts_ tab by entering `localhost` as the name of the host on the host creation form.
 
 **Create Automation Project**
 
@@ -1000,8 +1000,8 @@ oc new-project test-eda-namespace
 
 Verify the pipeline fires:
 
-1. Check the EDA Controller -- the rulebook activation event log should show that a received was event and triggered the Job Template in Automation Controller (`Log Namespace Activity`).
-2. Check Automation Controller -- a `Display OpenShift Namespace Event` job should appear with `event_type: created` and `namespace_name: test-eda-namespace`.
+1. Check the EDA Controller -- the rulebook activation event log should show that an event was received and triggered the Job Template in Automation Controller (`Log Namespace Activity`).
+2. Check Automation Controller -- a `Log Namespace Activity` job should appear with `event_type: created` and `namespace_name: test-eda-namespace`.
 
 Clean up and verify the deletion event:
 
