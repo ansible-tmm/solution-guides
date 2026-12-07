@@ -512,6 +512,14 @@ table.guide-table-event-sources {
   max-width: 128px;
 }
 
+// Dynatrace wordmark is a wide 800x142 lockup; cap the width so it does not
+// dominate the hero next to the 36px Ansible icon.
+.guide-hero-partner--dynatrace .guide-hero-partner__partner.card-partner-logo-set .card-partner-logo {
+  height: auto;
+  max-height: 28px;
+  max-width: 158px;
+}
+
 .guide-hero-partner--windows .guide-hero-partner__partner.card-partner-logo-set .card-partner-logo {
   height: auto;
   max-height: 32px;

@@ -54,6 +54,9 @@ patternfly: true
         <input type="checkbox" value="cisco"> Cisco
       </label>
       <label class="cards-sidebar__checkbox cards-sidebar__checkbox--partner">
+        <input type="checkbox" value="dynatrace"> Dynatrace
+      </label>
+      <label class="cards-sidebar__checkbox cards-sidebar__checkbox--partner">
         <input type="checkbox" value="instana"> IBM Instana
       </label>
       <label class="cards-sidebar__checkbox cards-sidebar__checkbox--partner">
@@ -246,6 +249,34 @@ patternfly: true
             <span class="card-partner-logo-set">
               <img src="{{ '/assets/images/logos/windows-logo.png' | relative_url }}" alt="Windows" class="card-partner-logo card-partner-logo--light">
               <img src="{{ '/assets/images/logos/windows-logo-dark.png' | relative_url }}" alt="" class="card-partner-logo card-partner-logo--dark" aria-hidden="true">
+            </span>
+          </div>
+        </div>
+      </a>
+
+      <a href="{{ '/README-Dynatrace-AIOps' | relative_url }}" class="card-link" data-tags="dynatrace,aiops,solution,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label card-label-track card-label-track--aiops">
+              <span class="pf-v6-c-label__content">AIOps</span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Automated Incident Remediation with Dynatrace</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Turn Davis root-cause analysis into governed remediation with Event-Driven Ansible, using either Dynatrace Workflows push or Problems API polling, with entity-tag guardrails and a closed feedback loop onto the Dynatrace timeline.
+          </div>
+          <div class="pf-v6-c-card__footer">
+            <span class="card-partner-logo-set">
+              <img src="{{ '/assets/images/logos/dynatrace-logo.svg' | relative_url }}" alt="Dynatrace" class="card-partner-logo card-partner-logo--light">
+              <img src="{{ '/assets/images/logos/dynatrace-logo-dark.svg' | relative_url }}" alt="" class="card-partner-logo card-partner-logo--dark" aria-hidden="true">
             </span>
           </div>
         </div>
