@@ -960,6 +960,66 @@
       "redirects_to": null
     },
     {
+      "slug": "README-Windows-Estate-Onboarding",
+      "path": "README-Windows-Estate-Onboarding.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Windows-Estate-Onboarding",
+      "status": "meta",
+      "type": "meta",
+      "owner": "stevefulme1",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Windows-IIS-Deployment",
+      "path": "README-Windows-IIS-Deployment.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Windows-IIS-Deployment",
+      "status": "meta",
+      "type": "meta",
+      "owner": "stevefulme1",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Windows-Patching-Pipeline",
+      "path": "README-Windows-Patching-Pipeline.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Windows-Patching-Pipeline",
+      "status": "meta",
+      "type": "meta",
+      "owner": "stevefulme1",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Windows-SCOM-Remediation",
+      "path": "README-Windows-SCOM-Remediation.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Windows-SCOM-Remediation",
+      "status": "meta",
+      "type": "meta",
+      "owner": "stevefulme1",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Windows-SCVMM-HyperV-Provisioning",
+      "path": "README-Windows-SCVMM-HyperV-Provisioning.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Windows-SCVMM-HyperV-Provisioning",
+      "status": "meta",
+      "type": "meta",
+      "owner": "stevefulme1",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
       "slug": "README-best-practices-implementation",
       "path": "README-best-practices-implementation.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-best-practices-implementation",
