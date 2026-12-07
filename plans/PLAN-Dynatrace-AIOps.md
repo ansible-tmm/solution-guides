@@ -116,6 +116,25 @@ Plus the three cross-cutting gaps the reviewer flagged across all guides: a comp
 
 Prose runs long. The guide carries two integration paths, two Path A transports, nine setup steps, and three use cases. Every section is load-bearing, but a future pass could tighten Background and the ROI Recap.
 
+## Incorporated review: PR #126
+
+`ansible-tmm/solution-guides#126` (wazzaz) proposed a separate file, `README-AIOps-Dynatrace.md`, containing this guide with an AAP-first naming pass. Stated goal: position AAP as the subscribed product and Event-Driven Ansible as a capability inside it. The positioning changes were merged into this branch and that PR closed with credit.
+
+| Change | Verdict | Note |
+|---|---|---|
+| AAP-first Overview; EDA named as a capability inside AAP | Adopted | Reworded to avoid ` -- `, which kramdown renders as an en dash |
+| "not a separate SKU" in Prerequisites | Adopted | Prevents a licensing misread by resellers |
+| "AAP credential" on the rulebook activation | Adopted, corrected | The credential type is literally named `Red Hat Ansible Automation Platform` |
+| "Controller URL" marked as a Dynatrace UI label | Adopted | Applied in Step 5 and Step 7b |
+| "Event-Driven Ansible controller" as a standalone noun | Removed | Already banned by the terminology table above; the PR caught a live violation |
+| Title dropping "Event-Driven Ansible" | Rejected | Guide is scoped to the EDA integration; both paths are EDA paths |
+| `automation controller` replaced wholesale with `AAP` | Rejected | Kept where it is the precise component name |
+| "Event-Driven Ansible in AAP" in headings | Rejected | Clunky at heading length |
+| PNG logos replacing the SVG lockups | Rejected | SVGs are the official unmodified lockups and scale cleanly |
+| "Interactive Arcade demo, coming soon" | Rejected | No forward promises in a published guide |
+
+The PR shipped three files against this branch's eight. It omitted the `index.md` card, the `guides-catalog.json` entry, the `.guide-hero-partner--dynatrace` CSS, the `README.md` row, and the AIOps hub row. `scripts/check-guides-catalog.py` would still have passed, because it only validates card-to-catalog agreement and neither was present. The guide would have had no index card and would have been classified `meta`, excluding it from RAG ingestion. Worth remembering: that gap is invisible to CI.
+
 ## Open Questions
 
 1. **Logo licensing.** The SVGs are the official unmodified horizontal lockups from `live.standards.site/dynatrace/logo`. Dynatrace's published trademark guidelines state third-party logo use requires express authorization. Route past partner marketing before external promotion.
