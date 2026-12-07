@@ -412,6 +412,7 @@
       "status": "wip",
       "type": "solution",
       "owner": null,
+      "co_owners": [],
       "parent": null,
       "children": [],
       "redirects_to": null
