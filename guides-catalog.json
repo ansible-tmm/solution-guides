@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-02",
+  "generated": "2026-12-07",
   "base_url": "https://ansible-tmm.github.io/solution-guides",
   "ingestion": {
     "include": [
@@ -310,6 +310,18 @@
       "redirects_to": null
     },
     {
+      "slug": "README-OpenShift-EDA-Kafka",
+      "path": "README-OpenShift-EDA-Kafka.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-OpenShift-EDA-Kafka",
+      "status": "published",
+      "type": "solution",
+      "owner": "sabre1041",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
       "slug": "README-PQC-Discovery",
       "path": "README-PQC-Discovery.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-PQC-Discovery",
@@ -534,18 +546,6 @@
       "owner": "IPvSean",
       "co_owners": [],
       "parent": "README-Network-Automation",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-OpenShift-EDA-Kafka",
-      "path": "README-OpenShift-EDA-Kafka.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-OpenShift-EDA-Kafka",
-      "status": "published",
-      "type": "solution",
-      "owner": "sabre1041",
-      "co_owners": [],
-      "parent": null,
       "children": [],
       "redirects_to": null
     },
