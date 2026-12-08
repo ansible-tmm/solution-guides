@@ -7,6 +7,8 @@
 
 </div>
 
+> **Work in Progress** -- this guide is actively being developed.
+
 <style>
   div#toc { display: none; }
 </style>
