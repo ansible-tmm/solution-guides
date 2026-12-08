@@ -705,7 +705,7 @@ cd /opt/aap
 
 #### Step 9: Create unified inventory file
 
-This single inventory drives both the containerized installer and the datacenter state playbook in Step 11. The installer only reads its own groups (`automationgateway`, `automationcontroller`, `automationhub`, `automationeda`, `redis`). The `dc1` and `dc2` groups record which datacenter each node lives in, so the playbook can work out what to start or stop and where. You do not need to keep a separate list of services per server.
+This single inventory drives both the containerized installer and the datacenter state playbook in Step 11. The installer only reads its own groups (`automationgateway`, `automationcontroller`, `automationhub`, `automationeda`, `redis`). The `dc1` and `dc2` groups record which datacenter each node lives in, so the playbook knows where to act; on each node it discovers which AAP services the installer created. You do not need to keep a separate list of services per server.
 
 **/opt/aap/inventory:**
 
@@ -830,8 +830,8 @@ eda_pg_database='automationedacontroller'
 eda_pg_username='aap'
 eda_pg_password='<set your own>'
 
-# Optional: worker counts (installer defaults shown). aap-dc-state.yml reads
-# the same variables, so the numbered worker units always match the install.
+# Optional: worker counts (installer defaults shown). aap-dc-state.yml
+# discovers the resulting worker units on each node, so no change is needed there.
 # hub_workers=2
 # eda_workers=2
 # eda_activation_workers=2
@@ -864,7 +864,9 @@ The installer enables and starts every AAP service on all 16 nodes, all connecte
 
 #### Step 11: Create the datacenter state playbook and place DC2 in standby
 
-One playbook starts or stops every AAP service in one datacenter. It reads the inventory from Step 9 and decides per host which systemd units to manage, using the same rules as the containerized installer:
+One playbook starts or stops every AAP service in one datacenter. The `dc1` and `dc2` groups from Step 9 decide which nodes it acts on. On each node it asks systemd which AAP units the containerized installer created (`automation-*`, `receptor`, `redis-*`) and manages exactly those, so it stays correct across AAP releases and worker-count changes.
+
+For reference, these are the units the 2.6 containerized installer creates on each node type:
 
 | Node is in group | Units managed |
 |------------------|---------------|
@@ -875,7 +877,11 @@ One playbook starts or stops every AAP service in one datacenter. It reads the i
 | `redis` | `redis-tcp` |
 | `automationcontroller` or `automationhub` | `redis-unix` (also on EDA when there is a single EDA node) |
 
-When starting, Redis units start first. When stopping, they stop last. When starting, the playbook waits until the platform gateway and automation controller APIs answer on every gateway node in that datacenter.
+> **Note:** Unit names vary between AAP releases.
+>
+> For example, `automation-eda-scheduler` exists in 2.5 and 2.6 but not in 2.7. Because the playbook discovers units on each host instead of using a fixed list, you do not need to edit it when you upgrade or change `hub_workers`, `eda_workers`, or `eda_activation_workers`.
+
+When starting, Redis units start first. When stopping, they stop last, and the playbook then clears any `failed` state that container units report after a normal stop. When starting, the playbook waits until the platform gateway and automation controller APIs answer on every gateway node in that datacenter.
 
 **/opt/aap/aap-dc-state.yml:**
 
@@ -910,42 +916,46 @@ When starting, Redis units start first. When stopping, they stop last. When star
   become: false
   vars:
     _enabled: "{{ aap_enabled | default(aap_state == 'started') | bool }}"
-    _in_gateway: "{{ inventory_hostname in groups.get('automationgateway', []) }}"
-    _in_controller: "{{ inventory_hostname in groups.get('automationcontroller', []) }}"
-    _in_hub: "{{ inventory_hostname in groups.get('automationhub', []) }}"
-    _in_eda: "{{ inventory_hostname in groups.get('automationeda', []) }}"
-    _in_redis: "{{ inventory_hostname in groups.get('redis', []) }}"
-    _eda_single: "{{ groups.get('automationeda', []) | length == 1 }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] | default('') }}"
   tasks:
-    - name: Build Redis unit list for this host
-      ansible.builtin.set_fact:
-        _redis_units: >-
-          {{ (['redis-tcp'] if _in_redis | bool else [])
-             + (['redis-unix'] if (_in_controller | bool or _in_hub | bool
-                                    or (_in_eda | bool and _eda_single | bool)) else []) }}
+    - name: Discover AAP units the installer created on this host
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - list-unit-files
+          - --type=service
+          - --no-legend
+          - automation-*
+          - receptor.service
+          - redis-*
+      register: _unit_files
+      changed_when: false
+      failed_when: _unit_files.rc not in [0, 1]  # rc=1 only means no matches
+      check_mode: false                          # also discover during --check runs
 
-    - name: Build component unit list for this host
+    - name: Split Redis units from component units
       ansible.builtin.set_fact:
-        _app_units: >-
-          {{ (['automation-gateway', 'automation-gateway-proxy'] if _in_gateway | bool else [])
-             + (['automation-controller-task', 'automation-controller-web',
-                 'automation-controller-rsyslog', 'receptor'] if _in_controller | bool else [])
-             + ((['automation-hub-api', 'automation-hub-content', 'automation-hub-web']
-                 + (['automation-hub-worker-'] | product(range(1, (hub_workers | default(2) | int) + 1) | map('string')) | map('join') | list))
-                if _in_hub | bool else [])
-             + ((['automation-eda-api', 'automation-eda-web', 'automation-eda-daphne']
-                 + (['automation-eda-worker-'] | product(range(1, (eda_workers | default(2) | int) + 1) | map('string')) | map('join') | list)
-                 + (['automation-eda-activation-worker-'] | product(range(1, (eda_activation_workers | default(2) | int) + 1) | map('string')) | map('join') | list)
-                 + ['automation-eda-scheduler'])
-                if _in_eda | bool else []) }}
+        _redis_units: "{{ _all_units | select('match', '^redis-') | list }}"
+        _app_units: "{{ _all_units | reject('match', '^redis-') | list }}"
+      vars:
+        _all_units: >-
+          {{ _unit_files.stdout_lines | map('split') | map('first')
+             | map('regex_replace', '\.service$', '') | list }}
+
+    - name: Fail if no AAP units were found
+      ansible.builtin.assert:
+        that: (_redis_units + _app_units) | length > 0
+        fail_msg: >-
+          No AAP user units found for {{ ansible_facts['user_id'] }} on {{ inventory_hostname }}.
+          Connect as the AAP install user (ansible_user) and confirm AAP is installed on this node.
 
     - name: Show the units this host will manage
       ansible.builtin.debug:
         msg: "{{ aap_state }}: {{ (_redis_units + _app_units) | join(', ') }}"
 
     - name: Manage AAP user systemd units
-      environment:
-        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
       block:
         - name: Start Redis units before components
           ansible.builtin.systemd_service:
@@ -971,6 +981,15 @@ When starting, Redis units start first. When stopping, they stop last. When star
             state: stopped
             enabled: "{{ _enabled }}"
           loop: "{{ _redis_units }}"
+          when: aap_state == 'stopped'
+
+        # Some containers (for example receptor) exit non-zero on SIGTERM, so
+        # systemd marks the unit failed after a normal stop. Clear that state.
+        - name: Clear failed state left by stopped container units
+          ansible.builtin.command:
+            argv: "{{ ['systemctl', '--user', 'reset-failed'] + _app_units + _redis_units }}"
+          changed_when: false
+          failed_when: false
           when: aap_state == 'stopped'
 
 - name: Wait for AAP APIs in {{ target_dc }}
@@ -1475,6 +1494,7 @@ curl -k https://aap.example.com/api/gateway/v1/ping/
 | Post-promotion script exits with "does not resolve" | DNS update failed or TTL longer than `DNS_WAIT` | Run `/etc/aap-dr/update-pg-rw-dns.sh <VIP>` by hand and check the DNS server logs; lower the `pg-rw` TTL or raise `DNS_WAIT` |
 | DC2 services running after an upgrade or installer re-run | The containerized installer enables and starts services on every node | Run `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` after every installer run |
 | `Failed to connect to bus` from the playbook | Lingering not enabled for the install user | Run `loginctl enable-linger <install_user>` on the affected AAP node |
+| Playbook fails with "No AAP user units found" | Connected as a different user than the one that ran the installer | Set `ansible_user` in the inventory to the AAP install user; AAP units are per-user systemd units |
 | Cross-DC replication stopped | Replication slot removed or network partition | Recreate replication slot; verify VPN/Direct Connect connectivity |
 | Post-promotion script timeout | SSH keys not configured or AAP startup slow | As the EFM script account, run `ansible -i /etc/aap-dr/inventory dc2 -m ansible.builtin.ping`; increase `script.timeout` in EFM properties |
 
@@ -1604,7 +1624,7 @@ By implementing this multi-datacenter Active-Passive DR architecture, you have d
 - **Production-validated topology** -- based on Red Hat's Container Enterprise Topology extended to multi-datacenter configuration
 - **Complete operational runbook** -- daily health checks, emergency failover procedures, and failback validation commands
 - **Automated orchestration** -- EFM post-promotion script moves the global database endpoint and runs an Ansible playbook that activates AAP in the surviving datacenter without operator intervention
-- **Inventory-driven operations** -- `dc1` and `dc2` inventory groups tell one playbook which services to start or stop on which nodes, for installs, upgrades, failover, failback, and maintenance
+- **Inventory-driven operations** -- `dc1` and `dc2` inventory groups tell one playbook which nodes to act on, and it discovers the AAP services on each node, for installs, upgrades, failover, failback, and maintenance
 
 **Infrastructure scale:**
 
