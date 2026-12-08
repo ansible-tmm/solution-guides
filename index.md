@@ -398,6 +398,40 @@ patternfly: true
       </div>
       </div>
 
+      <div id="platform-reliability" class="cards-track-section">
+        <div class="cards-track-section__heading">
+          <h3 class="cards-track-section__title">Platform reliability</h3>
+          <a href="{{ '/guide-types' | relative_url }}#solution-guides" class="guide-section__info" data-tooltip="Guidance for reliable, measurable Ansible Automation Platform operations and capacity." aria-label="Learn about Platform reliability guides">
+            <i class="fas fa-info-circle" aria-hidden="true"></i>
+          </a>
+        </div>
+        <p class="cards-track-section__intro">Design and operate Ansible Automation Platform as a measurable shared service, with workload-aware capacity decisions and evidence-based remediation.</p>
+        <div class="pf-v6-l-gallery pf-m-gutter cards-gallery" id="platform-reliability-gallery">
+
+      <a href="{{ '/README-AAP-Performance-Capacity-Automation-Design' | relative_url }}" class="card-link" data-tags="ansible,aap,performance,capacity,reliability,solution,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label card-label-track">
+              <span class="pf-v6-c-label__content">Platform reliability</span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Designing a reliable, measurable Ansible Automation Platform workload</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Assess AAP workload shape, isolate limiting dependencies, choose targeted remediations, and validate performance and capacity changes with comparable evidence.
+          </div>
+        </div>
+      </a>
+      </div>
+      </div>
+
       <div id="network-automation" class="cards-track-section">
         <div class="cards-track-section__heading">
           <h3 class="cards-track-section__title">Network automation</h3>
