@@ -27,3 +27,7 @@ Full rule: [.cursor/rules/red-hat-lightspeed-terminology.mdc](.cursor/rules/red-
 - Multi-use-case Solution Guides (one partner, Use Case A/B/…): [README-best-practices.md §2.3](README-best-practices.md#23-multi-use-case-solution-guides); skills at [.cursor/skills/multi-use-case-solution-guide/SKILL.md](.cursor/skills/multi-use-case-solution-guide/SKILL.md) and [.agents/skills/multi-use-case-solution-guide/SKILL.md](.agents/skills/multi-use-case-solution-guide/SKILL.md)
 - Foundational Solution Guides (category journey + use-case hub): [README-best-practices.md §2.4](README-best-practices.md#24-foundational-solution-guides) -- SG subclass; score with the Foundational row; do not invent a third framework
 - No em dashes (`—`); use `--`. Use the StrReplace tool for edits, not batch scripts: [.cursor/rules/editing-conventions.mdc](.cursor/rules/editing-conventions.mdc)
+
+## Guides catalog (RAG / published inventory)
+
+When adding, renaming, merging, or promoting a guide (WIP to published), update [`guides-catalog.json`](guides-catalog.json) (or regenerate with `python3 scripts/generate-guides-catalog.py --keep-owners`) and keep [`index.md`](index.md) card `data-tags` in sync. Downstream RAG ingests only `status == "published"`. See [guides-catalog.md](guides-catalog.md).

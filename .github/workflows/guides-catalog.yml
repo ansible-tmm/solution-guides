@@ -1,0 +1,104 @@
+name: Guides catalog
+
+on:
+  pull_request:
+    paths:
+      - "guides-catalog.json"
+      - "index.md"
+      - "README*.md"
+      - "scripts/generate-guides-catalog.py"
+      - "scripts/check-guides-catalog.py"
+      - ".github/workflows/guides-catalog.yml"
+  push:
+    branches: [main]
+    paths:
+      - "guides-catalog.json"
+      - "index.md"
+      - "README*.md"
+      - "scripts/generate-guides-catalog.py"
+      - "scripts/check-guides-catalog.py"
+      - ".github/workflows/guides-catalog.yml"
+  schedule:
+    # Mondays 14:30 UTC (after What's New at 14:00)
+    - cron: "30 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guides-catalog-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate guides-catalog.json
+        run: python3 scripts/check-guides-catalog.py
+
+  refresh:
+    # Regenerate from live cards/guides; skip the bot's own refresh commit.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+       !contains(github.event.head_commit.message, 'chore: refresh guides-catalog.json'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: guides-catalog-refresh
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Skip JSON-only pushes
+        id: should_refresh
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Refresh when index, guides, or generator script changed -- not JSON alone.
+          changed="$(git diff --name-only "$before" "${{ github.sha }}")"
+          echo "$changed"
+          if echo "$changed" | grep -Eq '^(index\.md|README.*\.md|scripts/generate-guides-catalog\.py)$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No catalog source changes; skipping refresh"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Regenerate guides-catalog.json
+        if: steps.should_refresh.outputs.run == 'true'
+        run: |
+          python3 scripts/generate-guides-catalog.py --keep-owners
+          python3 scripts/check-guides-catalog.py
+
+      - name: Commit if changed
+        if: steps.should_refresh.outputs.run == 'true'
+        run: |
+          if git diff --quiet -- guides-catalog.json; then
+            echo "No changes to guides-catalog.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add guides-catalog.json
+          git commit -m "chore: refresh guides-catalog.json"
+          git push
