@@ -746,15 +746,9 @@ patternfly: true
           </a>
         </div>
         <p class="cards-track-section__intro">Automate from migration to production on OpenShift Virtualization. Start with the foundational guide below, then explore event-driven remediation and related VM lifecycle guides.</p>
-        <a href="{{ '/README-Virtualization' | relative_url }}" id="virtualization-foundational-hero" class="card-link card-link--foundational-hero" data-tags="virtualization,solution,foundational,wip">
+        <a href="{{ '/README-Virtualization' | relative_url }}" id="virtualization-foundational-hero" class="card-link card-link--foundational-hero" data-tags="virtualization,solution,foundational,published">
           <div class="pf-v6-c-card card-foundational card-foundational--hero">
             <div class="pf-v6-c-card__header card-header--labels">
-              <span class="pf-v6-c-label pf-m-orange">
-                <span class="pf-v6-c-label__content">
-                  <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
-                  Work in Progress
-                </span>
-              </span>
               <span class="pf-v6-c-label pf-m-green">
                 <span class="pf-v6-c-label__content">
                   <i class="fas fa-check-circle pf-v6-c-label__icon"></i>
@@ -777,13 +771,13 @@ patternfly: true
         </a>
         <div class="pf-v6-l-gallery pf-m-gutter cards-gallery" id="virtualization-gallery">
 
-      <a href="{{ '/README-Self-Healing-VMs-OpenShift' | relative_url }}" class="card-link" data-tags="redhat,virtualization,solution,wip">
+      <a href="{{ '/README-Self-Healing-VMs-OpenShift' | relative_url }}" class="card-link" data-tags="redhat,virtualization,solution,published">
         <div class="pf-v6-c-card">
           <div class="pf-v6-c-card__header card-header--labels">
-            <span class="pf-v6-c-label pf-m-orange">
+            <span class="pf-v6-c-label pf-m-green">
               <span class="pf-v6-c-label__content">
-                <i class="fas fa-wrench pf-v6-c-label__icon"></i>
-                Work in Progress
+                <i class="fas fa-check-circle pf-v6-c-label__icon"></i>
+                Solution Guide
               </span>
             </span>
             <span class="pf-v6-c-label card-label-track card-label-track--virtualization">

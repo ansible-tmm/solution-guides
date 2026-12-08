@@ -30,7 +30,7 @@ Skip `wip`, `redirect`, and `meta`.
 
 ## Parent / children
 
-Foundational guides may list `children` (use-case deep dives). Each child also has its own `status`. A child is ingestible only when its own `status` is `published` (today AIOps use cases inherit published from the AIOps parent; Network / Security / Virtualization use cases stay `wip` while those parents are WIP).
+Foundational guides may list `children` (use-case deep dives). Each child also has its own `status`. A child is ingestible only when its own `status` is `published` (today AIOps and Virtualization use cases inherit published from their parents; Network / Security use cases stay `wip` while those parents are WIP).
 
 ## Owner
 

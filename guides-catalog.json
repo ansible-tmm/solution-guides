@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-07",
+  "generated": "2026-12-08",
   "base_url": "https://ansible-tmm.github.io/solution-guides",
   "ingestion": {
     "include": [
@@ -358,6 +358,20 @@
       "redirects_to": null
     },
     {
+      "slug": "README-Self-Healing-VMs-OpenShift",
+      "path": "README-Self-Healing-VMs-OpenShift.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Self-Healing-VMs-OpenShift",
+      "status": "published",
+      "type": "solution",
+      "owner": "rlopez133",
+      "co_owners": [
+        "ccydylo-stack"
+      ],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
       "slug": "README-Splunk-Security-EDA",
       "path": "README-Splunk-Security-EDA.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-Splunk-Security-EDA",
@@ -366,6 +380,138 @@
       "owner": "IPvSean",
       "co_owners": [],
       "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization",
+      "path": "README-Virtualization.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization",
+      "status": "published",
+      "type": "foundational",
+      "owner": "rlopez133",
+      "co_owners": [
+        "ccydylo-stack"
+      ],
+      "parent": null,
+      "children": [
+        "README-Virtualization-Use-Case-01-Discover-and-Analyze",
+        "README-Virtualization-Use-Case-02-Pre-Migration-Validation",
+        "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
+        "README-Virtualization-Use-Case-04-VM-Provisioning",
+        "README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
+        "README-Virtualization-Use-Case-06-Snapshot-and-Backup",
+        "README-Virtualization-Use-Case-07-Patch-and-Package-Management",
+        "README-Virtualization-Use-Case-08-Lifecycle-Management",
+        "README-Virtualization-Use-Case-09-Event-Driven-Remediation"
+      ],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-01-Discover-and-Analyze",
+      "path": "README-Virtualization-Use-Case-01-Discover-and-Analyze.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-01-Discover-and-Analyze",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-02-Pre-Migration-Validation",
+      "path": "README-Virtualization-Use-Case-02-Pre-Migration-Validation.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-02-Pre-Migration-Validation",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
+      "path": "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-04-VM-Provisioning",
+      "path": "README-Virtualization-Use-Case-04-VM-Provisioning.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-04-VM-Provisioning",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
+      "path": "README-Virtualization-Use-Case-05-Guest-OS-and-Apps.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-06-Snapshot-and-Backup",
+      "path": "README-Virtualization-Use-Case-06-Snapshot-and-Backup.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-06-Snapshot-and-Backup",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-07-Patch-and-Package-Management",
+      "path": "README-Virtualization-Use-Case-07-Patch-and-Package-Management.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-07-Patch-and-Package-Management",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-08-Lifecycle-Management",
+      "path": "README-Virtualization-Use-Case-08-Lifecycle-Management.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-08-Lifecycle-Management",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Virtualization-Use-Case-09-Event-Driven-Remediation",
+      "path": "README-Virtualization-Use-Case-09-Event-Driven-Remediation.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-09-Event-Driven-Remediation",
+      "status": "published",
+      "type": "use-case",
+      "owner": "IPvSean",
+      "co_owners": [],
+      "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
     },
@@ -702,152 +848,6 @@
       "owner": "IPvSean",
       "co_owners": [],
       "parent": "README-Security-Automation",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Self-Healing-VMs-OpenShift",
-      "path": "README-Self-Healing-VMs-OpenShift.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Self-Healing-VMs-OpenShift",
-      "status": "wip",
-      "type": "solution",
-      "owner": "rlopez133",
-      "co_owners": [
-        "ccydylo-stack"
-      ],
-      "parent": null,
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization",
-      "path": "README-Virtualization.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization",
-      "status": "wip",
-      "type": "foundational",
-      "owner": "rlopez133",
-      "co_owners": [
-        "ccydylo-stack"
-      ],
-      "parent": null,
-      "children": [
-        "README-Virtualization-Use-Case-01-Discover-and-Analyze",
-        "README-Virtualization-Use-Case-02-Pre-Migration-Validation",
-        "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
-        "README-Virtualization-Use-Case-04-VM-Provisioning",
-        "README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
-        "README-Virtualization-Use-Case-06-Snapshot-and-Backup",
-        "README-Virtualization-Use-Case-07-Patch-and-Package-Management",
-        "README-Virtualization-Use-Case-08-Lifecycle-Management",
-        "README-Virtualization-Use-Case-09-Event-Driven-Remediation"
-      ],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-01-Discover-and-Analyze",
-      "path": "README-Virtualization-Use-Case-01-Discover-and-Analyze.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-01-Discover-and-Analyze",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-02-Pre-Migration-Validation",
-      "path": "README-Virtualization-Use-Case-02-Pre-Migration-Validation.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-02-Pre-Migration-Validation",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
-      "path": "README-Virtualization-Use-Case-03-MTV-Migration-Orchestration.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-03-MTV-Migration-Orchestration",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-04-VM-Provisioning",
-      "path": "README-Virtualization-Use-Case-04-VM-Provisioning.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-04-VM-Provisioning",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
-      "path": "README-Virtualization-Use-Case-05-Guest-OS-and-Apps.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-05-Guest-OS-and-Apps",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-06-Snapshot-and-Backup",
-      "path": "README-Virtualization-Use-Case-06-Snapshot-and-Backup.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-06-Snapshot-and-Backup",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-07-Patch-and-Package-Management",
-      "path": "README-Virtualization-Use-Case-07-Patch-and-Package-Management.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-07-Patch-and-Package-Management",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-08-Lifecycle-Management",
-      "path": "README-Virtualization-Use-Case-08-Lifecycle-Management.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-08-Lifecycle-Management",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Virtualization-Use-Case-09-Event-Driven-Remediation",
-      "path": "README-Virtualization-Use-Case-09-Event-Driven-Remediation.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Virtualization-Use-Case-09-Event-Driven-Remediation",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Virtualization",
       "children": [],
       "redirects_to": null
     },
