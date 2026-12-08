@@ -788,12 +788,11 @@ patternfly: true
             <h3 class="pf-v6-c-card__title-text">Self-healing VMs on OpenShift</h3>
           </div>
           <div class="pf-v6-c-card__body">
-            Closed-loop VM recovery on OpenShift Virtualization: Event-Driven Ansible consumes health signals, Ansible Automation Platform runs governed remediations, and operators keep RBAC and approval gates.
+            Closed-loop VM recovery on OpenShift Virtualization: Ansible Automation Platform turns health signals into governed remediations such as configuration re-apply, patching, and controlled restarts, with RBAC, approval gates, and snapshot rollback.
           </div>
           <div class="pf-v6-c-card__footer">
             <span class="card-partner-logo-set card-partner-logo-set--openshift">
-              <img src="{{ '/assets/images/logos/Logo-Red_Hat-OpenShift-A-Standard-RGB.Large_logo.jpeg' | relative_url }}" alt="Red Hat OpenShift" class="card-partner-logo card-partner-logo--light">
-              <img src="{{ '/assets/images/logos/Logo-Red_Hat-OpenShift-A-Reverse-RGB.Large_logo.jpeg' | relative_url }}" alt="" class="card-partner-logo card-partner-logo--dark" aria-hidden="true">
+              <img src="{{ '/assets/images/logos/openshift-icon.png' | relative_url }}" alt="Red Hat OpenShift" class="card-partner-logo">
             </span>
           </div>
         </div>
