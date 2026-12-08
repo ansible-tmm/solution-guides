@@ -689,9 +689,11 @@ Wire the pieces together as a workflow template so the failure edge is explicit:
 4. **Restore** runs on verification failure only
 5. **Notify** always runs after a restore, so a human picks up a VM automation could not heal
 
-### Step 8: Extend to capacity, and escalate trust
+### Step 8: Reuse the loop for day-2 work, and escalate trust
 
-Not every unhealthy VM needs a patch or a restart. Sustained resource pressure is better answered by giving the VM more capacity, which an instance-type swap does without rebuilding the VM:
+Once the loop exists, the same governed path is worth using for work that is not strictly healing. A VM under sustained resource pressure is not broken, it is undersized, and the right answer is a capacity change rather than a recovery action. Running it through the same snapshot, verification, and approval machinery means a routine right-sizing inherits the controls you built for incidents, and nothing in the estate changes a VM outside that path.
+
+An instance-type swap adds capacity without rebuilding the VM:
 
 ```yaml
 ---
