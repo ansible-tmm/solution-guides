@@ -528,6 +528,18 @@
       "redirects_to": null
     },
     {
+      "slug": "README-AAP-Performance-Capacity-Automation-Design",
+      "path": "README-AAP-Performance-Capacity-Automation-Design.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-AAP-Performance-Capacity-Automation-Design",
+      "status": "wip",
+      "type": "implementation",
+      "owner": "chadmf",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
       "slug": "README-AIOps-Azure-Service-Bus",
       "path": "README-AIOps-Azure-Service-Bus.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-AIOps-Azure-Service-Bus",

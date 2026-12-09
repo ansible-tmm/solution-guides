@@ -1047,6 +1047,31 @@ patternfly: true
         </div>
       </a>
 
+      <a href="{{ '/README-AAP-Performance-Capacity-Automation-Design' | relative_url }}" class="card-link" data-tags="ansible,aap,performance,capacity,reliability,implementation,wip">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-orange">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-exclamation-triangle pf-v6-c-label__icon"></i>
+                Work in Progress
+              </span>
+            </span>
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Designing a reliable, measurable Ansible Automation Platform workload</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Assess AAP workload shape, isolate limiting dependencies, choose targeted remediations, and validate performance and capacity changes with comparable evidence.
+          </div>
+        </div>
+      </a>
+
       <a href="{{ '/README-AAP-HA-DR-OpenShift' | relative_url }}" class="card-link" data-tags="cloudnativepg,implementation,published">
         <div class="pf-v6-c-card">
           <div class="pf-v6-c-card__header">
