@@ -104,6 +104,7 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 | [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Declared in `galaxy.yml`. Keep `pqc_collect_nginx_certs` false. System certificates are read with OpenSSL |
 | [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Declared for the Windows read-only role. `playbooks/discover_and_qualify.yml` does not call that role. The execution environment installs `pywinrm` for it |
 | [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Declared for Vault roles. This guide does not run those roles. The execution environment installs `hvac` for them |
+| [hashicorp.vault](https://console.redhat.com/ansible/automation-hub/collections/published/hashicorp/vault/details) | Certified | Certified Vault collection on Automation Hub. `galaxy.yml` declares `community.hashi_vault` instead. This guide does not run the Vault roles |
 | [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Declared for the Vault install path. This guide does not run that path |
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
