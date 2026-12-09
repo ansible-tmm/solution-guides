@@ -950,6 +950,14 @@ For reference, these are the units the 2.6 containerized installer creates on ea
 
 When starting, Redis units start first. When stopping, they stop last, and the playbook then clears any `failed` state that container units report after a normal stop. When starting, the playbook waits until the platform gateway and automation controller APIs answer on every gateway node in that datacenter.
 
+**Redis is handled separately.** The installer joins all 12 `[redis]` nodes into one cluster, and because the inventory lists DC1 first, every master lands in DC1 and every replica in DC2. Redis Cluster promotes a replica only when a majority of masters agree, so if DC1 is lost no replica can be promoted and the cluster in DC2 stays down.
+
+That does not stop AAP. Redis is only a cache for the platform gateway, the one component that uses the cluster: when Redis is unreachable the gateway logs `Primary cache unavailable, switching to fallback cache` and switches to a local file cache on each gateway node. User sessions are stored in the database, not in Redis, so they are not affected. What you lose is the cache shared between the gateway nodes, plus a short delay on requests while the gateway keeps retrying Redis. When Redis answers again the gateway clears both caches and switches back on its own (`Primary cache recovered`).
+
+Rebuilding Redis therefore restores normal operation after failover; it is not what keeps AAP up.
+
+To avoid that, whenever the playbook starts a datacenter it rebuilds the Redis cluster entirely inside that datacenter: each node is emptied and reset, then the six nodes of that datacenter are joined into their own cluster, and the playbook waits until every node reports it healthy. This needs at least six `[redis]` nodes per datacenter (the topology in this guide has exactly six). It rebuilds when the Redis units were just started, when the cluster spans anything other than the target datacenter, or when you pass `-e aap_redis_rebuild=true`. It leaves a healthy, already-running cluster alone, and it skips Redis entirely when you use `--limit` to act on part of a datacenter, so rolling maintenance never resets it.
+
 **/opt/aap/aap-dc-state.yml:**
 
 ```yaml
@@ -962,6 +970,8 @@ When starting, Redis units start first. When stopping, they stop last, and the p
 # Optional extra vars:
 #   aap_enabled=true|false   enable/disable units at boot (default: true when started)
 #   aap_wait_for_api=false   skip the API health wait after starting
+#   aap_redis_manage=false   do not touch the Redis cluster (default: keep it inside target_dc)
+#   aap_redis_rebuild=true   rebuild the Redis cluster even if it looks healthy
 #   --limit <host>           act on a single node (rolling maintenance)
 
 - name: Validate input
@@ -1031,7 +1041,136 @@ When starting, Redis units start first. When stopping, they stop last, and the p
             state: started
             enabled: "{{ _enabled }}"
           loop: "{{ _redis_units }}"
+          register: _redis_start
           when: aap_state == 'started'
+
+        # The installer builds ONE Redis cluster across both datacenters, with
+        # every master in the first one. That cluster cannot fail over when that
+        # datacenter is lost (no master majority), so keep the cluster entirely
+        # inside the datacenter being started. Redis is only a cache (sessions
+        # live in the database), so rebuilding it is safe.
+        - name: Converge the Redis cluster onto {{ target_dc }}
+          when:
+            - aap_state == 'started'
+            - aap_redis_manage | default(true) | bool
+            - redis_mode | default('cluster') == 'cluster'
+            - "'redis-tcp' in _redis_units"
+            - _redis_dc_hosts | difference(ansible_play_hosts_all) | length == 0
+          vars:
+            _redis_dc_hosts: "{{ groups['redis'] | intersect(groups[target_dc]) }}"
+            _redis_leader: "{{ _redis_dc_hosts | sort | first }}"
+            _redis_replicas: "{{ redis_cluster_replicas | default(1) | int }}"
+            _redis_port: "{{ redis_port | default(6379) | string }}"
+            _redis_cli: >-
+              {{ ['podman', 'exec', aap_redis_container | default('redis-tcp'), 'redis-cli',
+                  '-h', aap_redis_host | default(ansible_host | default(inventory_hostname)),
+                  '-p', _redis_port]
+                 + ([] if redis_disable_tls | default(false) | bool else
+                    ['--tls', '--cert', '/var/lib/redis/server.crt',
+                     '--key', '/var/lib/redis/server.key']) }}
+          block:
+            - name: Check that this datacenter can hold a cluster of its own
+              ansible.builtin.assert:
+                that: _redis_dc_hosts | length >= 3 * (_redis_replicas + 1)
+                fail_msg: >-
+                  {{ target_dc }} has {{ _redis_dc_hosts | length }} [redis] nodes; a cluster with
+                  {{ _redis_replicas }} replica(s) per master needs at least {{ 3 * (_redis_replicas + 1) }}.
+              run_once: true
+
+            - name: Wait for Redis to answer on this node
+              ansible.builtin.command:
+                argv: "{{ _redis_cli + ['ping'] }}"
+              register: _redis_ping
+              until: _redis_ping.stdout | default('') | trim == 'PONG'
+              retries: 30
+              delay: 2
+              changed_when: false
+              check_mode: false
+
+            - name: Record this node's Redis address
+              ansible.builtin.set_fact:
+                _redis_ip: "{{ aap_redis_ip | default(ansible_facts['default_ipv4']['address']) }}"
+                # True when this run just started Redis, so any data it holds is stale
+                _redis_fresh: "{{ _redis_start.changed | default(false) | bool }}"
+
+            - name: Read the current Redis cluster state from the first node
+              when: inventory_hostname == _redis_leader
+              block:
+                - name: Read cluster info
+                  ansible.builtin.command:
+                    argv: "{{ _redis_cli + ['cluster', 'info'] }}"
+                  register: _redis_info
+                  changed_when: false
+                  check_mode: false
+
+                - name: Read cluster nodes
+                  ansible.builtin.command:
+                    argv: "{{ _redis_cli + ['cluster', 'nodes'] }}"
+                  register: _redis_nodes
+                  changed_when: false
+                  check_mode: false
+
+                - name: Decide whether the cluster must be rebuilt
+                  ansible.builtin.set_fact:
+                    _redis_rebuild: >-
+                      {{ (aap_redis_rebuild | default(false) | bool)
+                         or (_redis_dc_hosts | map('extract', hostvars, '_redis_fresh') | select | list | length > 0)
+                         or 'cluster_state:ok' not in _redis_info.stdout
+                         or _members != _wanted }}
+                  vars:
+                    _members: >-
+                      {{ _redis_nodes.stdout_lines | map('split') | map(attribute=1)
+                         | map('regex_replace', ':[0-9]+@.*$', '') | sort | list }}
+                    _wanted: "{{ _redis_dc_hosts | map('extract', hostvars, '_redis_ip') | sort | list }}"
+
+                - name: Report the Redis decision
+                  ansible.builtin.debug:
+                    msg: >-
+                      {{ 'Rebuilding the Redis cluster inside ' ~ target_dc
+                         if _redis_rebuild | bool else
+                         'Redis was already running and the cluster is healthy and limited to ' ~ target_dc ~ '; leaving it alone' }}
+
+            - name: Reset Redis on every node in {{ target_dc }}
+              when: hostvars[_redis_leader]._redis_rebuild | bool
+              block:
+                - name: Empty the node (replicas refuse writes; that is fine)
+                  ansible.builtin.command:
+                    argv: "{{ _redis_cli + ['flushall'] }}"
+                  failed_when: false
+                  changed_when: true
+
+                - name: Remove the node from any existing cluster
+                  ansible.builtin.command:
+                    argv: "{{ _redis_cli + ['cluster', 'reset', 'hard'] }}"
+                  changed_when: true
+
+            - name: Create the cluster from the {{ target_dc }} nodes
+              when:
+                - inventory_hostname == _redis_leader
+                - _redis_rebuild | bool
+              block:
+                - name: Create the Redis cluster
+                  ansible.builtin.command:
+                    argv: >-
+                      {{ _redis_cli + ['--cluster', 'create']
+                         + (_redis_dc_hosts | map('extract', hostvars, '_redis_ip')
+                            | map('regex_replace', '$', ':' ~ _redis_port) | list)
+                         + ['--cluster-replicas', _redis_replicas | string, '--cluster-yes'] }}
+                  changed_when: true
+
+            # Every node computes its own view of the cluster, so wait on all of
+            # them, not just the one that created it.
+            - name: Wait for every node to report the cluster ok
+              when: hostvars[_redis_leader]._redis_rebuild | bool
+              ansible.builtin.command:
+                argv: "{{ _redis_cli + ['cluster', 'info'] }}"
+              register: _redis_after
+              until: >-
+                'cluster_state:ok' in _redis_after.stdout
+                and ('cluster_known_nodes:' ~ (_redis_dc_hosts | length)) in _redis_after.stdout
+              retries: 30
+              delay: 2
+              changed_when: false
 
         - name: Set component units to {{ aap_state }}
           ansible.builtin.systemd_service:
@@ -1081,17 +1220,21 @@ When starting, Redis units start first. When stopping, they stop last, and the p
         - aap_wait_for_api | default(true) | bool
 ```
 
-Place DC2 in standby:
+Place DC2 in standby, then converge Redis onto DC1:
 
 ```bash
 cd /opt/aap
 
 ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped
+
+# Services in DC1 are already running, so this leaves them alone. It does
+# rebuild Redis inside DC1, replacing the installer's 12-node cluster.
+ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc1 -e aap_state=started
 ```
 
 > **Critical:** Re-run this after every installer run.
 >
-> Each run of the containerized installer, including upgrades and configuration changes, enables and starts AAP services on all 20 AAP nodes. Immediately afterward, run `aap-dc-state.yml -e target_dc=<standby dc> -e aap_state=stopped` to return the standby datacenter to standby.
+> Each run of the containerized installer, including upgrades and configuration changes, enables and starts AAP services on all 20 AAP nodes. Immediately afterward, run `aap-dc-state.yml -e target_dc=<standby dc> -e aap_state=stopped` to return the standby datacenter to standby, then `-e target_dc=<active dc> -e aap_state=started` so Redis is rebuilt inside the active datacenter again.
 
 > **Tip:** Keep copies where failover runs.
 >
@@ -1453,6 +1596,7 @@ Document actual failover times:
 | **AAP DC1** | Services running | `podman ps` shows all containers on all DC1 AAP nodes |
 | **AAP DC2** | Services stopped and disabled | `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` reports no changes; `podman ps` shows no containers on DC2 AAP nodes |
 | **Execution Nodes** | Job capacity available in the active DC | In the platform UI under Automation Execution, Infrastructure, Instances, the active datacenter's `exec1` and `exec2` show Ready |
+| **Redis** | One healthy cluster, inside the active datacenter | `podman exec redis-tcp redis-cli --tls --cert /var/lib/redis/server.crt --key /var/lib/redis/server.key cluster info` shows `cluster_state:ok` and `cluster_known_nodes:6` on every active-datacenter node |
 | **Database Connectivity** | AAP can reach the primary | `psql -h pg-rw.example.com -U aap_controller -d awx -c "SELECT pg_is_in_recovery();"` returns `f` |
 | **AAP API** | AAP API responding | `curl -k https://aap.example.com/api/gateway/v1/ping/` returns 200 |
 | **Local Failover** | EFM promotes local standby | Stop pg-dc1-1; pg-dc1-2 becomes primary within 60s |
@@ -1566,6 +1710,7 @@ curl -k https://aap.example.com/api/gateway/v1/ping/
 | EFM failover does not trigger | `auto.failover=false` or insufficient quorum | Verify EFM properties; ensure majority of nodes can communicate |
 | AAP containers fail to start in DC2 | `pg-rw` still resolves to the old VIP, or the database is still in recovery | Check `dig +short pg-rw.example.com` from a DC2 AAP node; test with `psql -h pg-rw.example.com -U aap_controller -d awx -c "SELECT pg_is_in_recovery();"` (expect `f`) |
 | Post-promotion script exits with "does not resolve" | DNS update failed or TTL longer than `DNS_WAIT` | Run `/etc/aap-dr/update-pg-rw-dns.sh <VIP>` by hand and check the DNS server logs; lower the `pg-rw` TTL or raise `DNS_WAIT` |
+| Gateway logs `Primary cache unavailable, switching to fallback cache`, or is slower after failover | Redis cluster still spans both datacenters or has no masters, so the gateway is running on its local fallback cache | Run `aap-dc-state.yml -e target_dc=<active dc> -e aap_state=started -e aap_redis_rebuild=true`; check `cluster info` on each Redis node. The gateway switches back on its own once Redis is healthy |
 | DC2 services running after an upgrade or installer re-run | The containerized installer enables and starts services on every node | Run `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` after every installer run |
 | `Failed to connect to bus` from the playbook | Lingering not enabled for the install user | Run `loginctl enable-linger <install_user>` on the affected AAP node |
 | Playbook fails with "No AAP user units found" | Connected as a different user than the one that ran the installer | Set `ansible_user` in the inventory to the AAP install user; AAP units are per-user systemd units |
@@ -1626,6 +1771,10 @@ ssh pg-dc2-1 "sudo -u efm /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh efm 
 > **Warning:** Never run both datacenters at once.
 >
 > With every node pointed at `pg-rw`, starting AAP in DC2 while DC1 is still running makes both sites write to the same database. Always complete step 1 (or confirm that DC1 is down) before step 3.
+
+> **Warning:** Keep a failed datacenter fenced until it is stopped.
+>
+> The installer enables every AAP unit and enables lingering for the install user, so a DC1 node that reboots after an outage starts its AAP services on its own. You cannot disable those units while DC1 is down, because the stop play cannot reach it. A DC1 that comes back this way is not a data risk, because both datacenters use the same database, but it breaks the active-passive design: EDA workers can resume or restart rulebook activations that you already restarted in DC2, which can process events twice; the global load balancer can send users back to DC1 because its health check passes again; and DC1 controllers and execution nodes can pick up jobs. Keep the DC1 nodes powered off or network-isolated until you can run `aap-dc-state.yml -e target_dc=dc1 -e aap_state=stopped` against them.
 
 ### Post-Failover EDA Activation Restart
 
