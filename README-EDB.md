@@ -28,7 +28,7 @@ When Ansible Automation Platform becomes mission-critical infrastructure -- orch
 
 This guide demonstrates how to deploy Red Hat Ansible Automation Platform 2.6 with a **multi-datacenter Active-Passive disaster recovery architecture** using EDB Postgres Advanced Server and EDB Failover Manager (EFM). The result is a resilient automation platform capable of surviving datacenter failures with **Recovery Time Objective (RTO) under 5 minutes** and **Recovery Point Objective (RPO) under 5 seconds** -- ensuring automation continuity for mission-critical operations.
 
-**Implementation approach:** This solution leverages Red Hat's AAP 2.6 Container Enterprise Topology deployed via a **single unified installation** across both datacenters, with DC2 AAP services intentionally stopped post-installation to maintain the Active-Passive configuration. The database layer is **fully supported by EDB**, while the AAP platform follows Red Hat's tested enterprise topology.
+**Implementation approach:** This solution leverages Red Hat's AAP 2.6 Container Enterprise Topology deployed via a **single unified installation** across both datacenters, with DC2 AAP services intentionally stopped post-installation to maintain the Active-Passive configuration. The database layer is **fully supported by EDB**, while each datacenter's AAP platform is based on Red Hat's tested container enterprise topology (with two dedicated execution nodes per datacenter and no hop nodes).
 
 **Business value:** Guaranteed automation availability for mission-critical workflows. Reduced risk of extended outages blocking change management, compliance enforcement, or incident response. Automated failover eliminates manual intervention during datacenter failures, reducing downtime from hours (manual DR procedures) to minutes (automated database promotion and AAP activation).
 
@@ -62,7 +62,7 @@ Every AAP node in both datacenters connects to the database through one **global
 
 When DC1 fails, EDB Failover Manager (EFM) promotes the DC2 database to primary and triggers a post-promotion script. The script points `pg-rw.example.com` at the DC2 database VIP, then runs an Ansible playbook that starts AAP services on the DC2 nodes. The global load balancer detects DC2 health checks passing and redirects traffic. Total failover time: under 5 minutes.
 
-This architecture extends Red Hat's tested Container Enterprise Topology -- an 8-VM, multi-component design for high-scale AAP deployments -- into a multi-datacenter configuration. Each datacenter follows Red Hat's validated single-datacenter model, with cross-datacenter database replication and automated failover orchestration providing disaster recovery capability.
+This architecture extends Red Hat's tested Container Enterprise Topology -- a multi-component design for high-scale AAP deployments with dedicated control and execution nodes -- into a multi-datacenter configuration. Each datacenter follows the single-datacenter component layout (two each of gateway, controller, hub, EDA, and execution nodes; no hop nodes, because all nodes share one network), and the multi-datacenter layer is added on top, with cross-datacenter database replication and automated failover orchestration providing disaster recovery capability.
 
 ### EDB Postgres: Enterprise-Grade Database Platform
 
@@ -84,8 +84,8 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 
 **Ansible Automation Platform -- the automation layer:**
 
-- **[Red Hat Ansible Automation Platform 2.6+](https://www.redhat.com/en/technologies/management/ansible)** -- containerized deployment on RHEL 9.4+ using Podman
-- **AAP Container Enterprise Topology** -- 8-VM component architecture per datacenter (2 gateway, 2 controller, 2 hub, 2 EDA)
+- **[Red Hat Ansible Automation Platform 2.6+](https://www.redhat.com/en/technologies/management/ansible)** -- containerized deployment on RHEL 9.6+ using Podman
+- **AAP Container Enterprise Topology** -- 10-VM component architecture per datacenter (2 gateway, 2 controller, 2 hub, 2 EDA, 2 execution)
 - **Redis cluster** -- colocated on gateway, hub, and EDA nodes (`redis_mode='cluster'`) for session storage and job queue management
 
 **EDB PostgreSQL -- the database layer:**
@@ -105,8 +105,8 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 
 | Persona | Challenge | What They Gain |
 |---------|-----------|---------------|
-| **IT Ops Engineer / SRE** | AAP downtime blocks critical automation; manual DR procedures require coordinating database restore, service startup, and health validation across 16+ VMs | Automated failover orchestration via EFM; tested recovery procedures with concrete validation commands; complete operational runbook for daily health checks and emergency failover |
-| **Automation Architect** | Uncertainty about how to design production-ready AAP for mission-critical use cases; existing single-datacenter deployments lack disaster recovery capability | Production-validated reference architecture based on Red Hat's Container Enterprise Topology; detailed component specifications, network topology, and firewall rules; complete implementation guidance for this 26-VM enterprise design |
+| **IT Ops Engineer / SRE** | AAP downtime blocks critical automation; manual DR procedures require coordinating database restore, service startup, and health validation across 20+ AAP VMs | Automated failover orchestration via EFM; tested recovery procedures with concrete validation commands; complete operational runbook for daily health checks and emergency failover |
+| **Automation Architect** | Uncertainty about how to design production-ready AAP for mission-critical use cases; existing single-datacenter deployments lack disaster recovery capability | Reference architecture based on Red Hat's Container Enterprise Topology; detailed component specifications, network topology, and firewall rules; complete implementation guidance for this 28-VM enterprise design |
 | **IT Manager / Director** | Business justification required for DR investment; inability to commit to SLA targets without proven recovery procedures | Measurable RTO/RPO targets (5 minutes / 5 seconds); infrastructure scale and resource planning guidance; implementation roadmap with clear phase gates from planning through production cutover |
 
 ### Recommended Demos and Self-Paced Labs
@@ -124,7 +124,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 
 ### Operating System and Runtime
 
-- **RHEL 9.4+** on all AAP component VMs and PostgreSQL database nodes
+- **RHEL 9.6+** on all AAP component VMs and PostgreSQL database nodes
 - **Podman** (bundled with RHEL) for AAP container runtime
 - **Python >= 3.12** for Ansible Core
 - **ansible-core** (RHEL 9 AppStream) on the DC2 PostgreSQL nodes and on an administrator host for the datacenter state playbook; the playbook uses only `ansible.builtin` modules
@@ -138,6 +138,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 | Global Load Balancer | Yes | F5 BIG-IP, AWS Route53, Azure Traffic Manager |
 | DNS with dynamic updates for `pg-rw` | Yes | BIND (`nsupdate`), Infoblox, Route53, F5 GTM |
 | WAL Archive Storage | Yes | S3, Azure Blob, NFS |
+| Automation hub content storage | Yes | Replicated NFS share, S3, Azure Blob (see [Automation hub shared storage](#automation-hub-shared-storage)) |
 | Site-to-site connectivity | Yes | VPN or Direct Connect with < 100ms latency |
 
 **Operational Impact:** High during implementation phases; Medium for ongoing operations; High during failover/failback procedures.
@@ -146,11 +147,11 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 
 **Total Resource Footprint:**
 
-- **24 VMs** total (12 per datacenter)
-  - 8 AAP component VMs per DC (2 gateway, 2 controller, 2 hub, 2 EDA)
+- **28 VMs** total (14 per datacenter)
+  - 10 AAP component VMs per DC (2 gateway, 2 controller, 2 hub, 2 EDA, 2 execution)
   - 3 PostgreSQL VMs per DC
   - 1 Barman per DC
-- **66 vCPU, 264GB RAM per datacenter**
+- **74 vCPU, 296GB RAM per datacenter**
 - **500GB SSD per PostgreSQL node** (3000 IOPS minimum)
 - **WAN bandwidth:** 100 Mbps minimum, 1 Gbps recommended for replication
 
@@ -175,7 +176,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 │                      (F5 / Route53 / Azure TM)                         │
 │                    https://aap.example.com                             │
 │                                                                        │
-│  Health Checks: /api/v2/ping/ every 10s                                │
+│  Health Checks: /api/gateway/v1/ping/ every 10s                        │
 │  Active-Passive Routing: DC1 (Priority 100) → DC2 (Priority 50)        │
 └──────────────┬────────────────────────────────┬────────────────────────┘
                │ (Active - 100% traffic)        │ (Passive - 0% traffic)
@@ -185,7 +186,7 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 │                                │   │                                 │
 │  ┌──────────────────────────┐  │   │  ┌──────────────────────────┐   │
 │  │  AAP Component Layer     │  │   │  │  AAP Component Layer     │   │
-│  │  (8 VMs - Active)        │  │   │  │  (8 VMs - STOPPED)       │   │
+│  │  (10 VMs - Active)       │  │   │  │  (10 VMs - STOPPED)      │   │
 │  │                          │  │   │  │                          │   │
 │  │  gateway1-dc1            │  │   │  │  gateway1-dc2            │   │
 │  │  gateway2-dc1            │  │   │  │  gateway2-dc2            │   │
@@ -193,7 +194,11 @@ EDB is a trusted PostgreSQL partner with deep integration into Red Hat's ecosyst
 │  │                          │  │   │  │                          │   │
 │  │  controller1-dc1         │  │   │  │  controller1-dc2         │   │
 │  │  controller2-dc1         │  │   │  │  controller2-dc2         │   │
-│  │    (dedicated VMs)       │  │   │  │    (stopped)             │   │
+│  │    (control nodes)       │  │   │  │    (stopped)             │   │
+│  │                          │  │   │  │                          │   │
+│  │  exec1-dc1               │  │   │  │  exec1-dc2               │   │
+│  │  exec2-dc1               │  │   │  │  exec2-dc2               │   │
+│  │    (run automation jobs) │  │   │  │    (stopped)             │   │
 │  │                          │  │   │  │                          │   │
 │  │  hub1-dc1                │  │   │  │  hub1-dc2                │   │
 │  │  hub2-dc1                │  │   │  │  hub2-dc2                │   │
@@ -293,7 +298,7 @@ sequenceDiagram
 
 ### Component Specifications
 
-**Quick reference:** 24 VMs total (12 per datacenter), 66 vCPU / 264GB RAM per datacenter
+**Quick reference:** 28 VMs total (14 per datacenter), 74 vCPU / 296GB RAM per datacenter
 
 <details markdown="1">
 <summary><strong>View detailed component specifications →</strong></summary>
@@ -302,11 +307,12 @@ sequenceDiagram
 
 | Component | Specification | Count | Resource per VM | Total Resources |
 |-----------|--------------|-------|-----------------|-----------------|
-| **Platform Gateway** | RHEL 9.4+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
-| **Automation Controller** | RHEL 9.4+, Podman | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
-| **Automation Hub** | RHEL 9.4+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
-| **Event-Driven Ansible** | RHEL 9.4+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
-| **Total AAP Infrastructure** | - | **8 VMs** | - | **32 vCPU, 128GB RAM** |
+| **Platform Gateway** | RHEL 9.6+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
+| **Automation Controller** | RHEL 9.6+, Podman | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
+| **Automation Hub** | RHEL 9.6+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
+| **Event-Driven Ansible** | RHEL 9.6+, Podman + Redis | 2 | 4 vCPU, 16GB RAM, 60GB disk | 8 vCPU, 32GB RAM |
+| **Execution Node** | RHEL 9.6+, Podman, Receptor | 2 | 4 vCPU, 16GB RAM, 60GB disk (size to your job forks and execution environments) | 8 vCPU, 32GB RAM |
+| **Total AAP Infrastructure** | - | **10 VMs** | - | **40 vCPU, 160GB RAM** |
 
 #### PostgreSQL Database Cluster (Per Datacenter)
 
@@ -329,11 +335,12 @@ sequenceDiagram
 #### AAP Databases (4 databases per PostgreSQL instance)
 
 ```sql
--- Database Layout (AAP 2.6 official database names)
-CREATE DATABASE awx OWNER aap;                          -- 50GB (main controller database)
-CREATE DATABASE automationhub OWNER aap;                -- 20GB (content/collections)
-CREATE DATABASE automationedacontroller OWNER aap;      -- 10GB (event-driven automation)
-CREATE DATABASE automationgateway OWNER aap;            -- 5GB (platform gateway)
+-- Database layout (names are set explicitly in the installer inventory;
+-- the installer's own defaults would be awx, pulp, eda, and gateway)
+CREATE DATABASE awx OWNER aap_controller;                    -- 50GB (main controller database)
+CREATE DATABASE automationhub OWNER aap_hub;                 -- 20GB (content/collections)
+CREATE DATABASE automationedacontroller OWNER aap_eda;       -- 10GB (event-driven automation)
+CREATE DATABASE automationgateway OWNER aap_gateway;         -- 5GB (platform gateway)
 ```
 
 #### Network Topology
@@ -345,6 +352,7 @@ DC1 Network:
     - controller1-dc1:  10.1.1.13    controller2-dc1:  10.1.1.14
     - hub1-dc1:         10.1.1.15    hub2-dc1:         10.1.1.16
     - eda1-dc1:         10.1.1.17    eda2-dc1:         10.1.1.18
+    - exec1-dc1:        10.1.1.19    exec2-dc1:        10.1.1.20
 
   - Database Subnet:  10.1.2.0/24
     - pg-dc1-1:         10.1.2.21    pg-dc1-2:         10.1.2.22
@@ -357,6 +365,7 @@ DC2 Network:
     - controller1-dc2:  10.2.1.13    controller2-dc2:  10.2.1.14
     - hub1-dc2:         10.2.1.15    hub2-dc2:         10.2.1.16
     - eda1-dc2:         10.2.1.17    eda2-dc2:         10.2.1.18
+    - exec1-dc2:        10.2.1.19    exec2-dc2:        10.2.1.20
 
   - Database Subnet:  10.2.2.0/24
     - pg-dc2-1:         10.2.2.21    pg-dc2-2:         10.2.2.22
@@ -406,13 +415,15 @@ WAN Connectivity:
 
 **Tasks:**
 
-1. Provision VMs (24 total)
-   - DC1: 8 AAP VMs + 3 PostgreSQL + 1 Barman
-   - DC2: 8 AAP VMs + 3 PostgreSQL + 1 Barman
-2. Install RHEL 9.4+ on all nodes
+1. Provision VMs (28 total)
+   - DC1: 10 AAP VMs + 3 PostgreSQL + 1 Barman
+   - DC2: 10 AAP VMs + 3 PostgreSQL + 1 Barman
+2. Install RHEL 9.6+ on all nodes
 3. Configure network (VLANs, firewall rules, VPN between DCs)
-4. Install Podman on AAP component VMs
-5. Configure storage (SSD for databases, ensure 3000 IOPS minimum)
+4. Configure storage (SSD for databases, ensure 3000 IOPS minimum)
+5. Provision shared storage for automation hub (see [Automation hub shared storage](#automation-hub-shared-storage))
+
+The containerized installer installs and configures Podman and the other container tooling on each AAP node, and enables user lingering for the install user, so none of that needs a manual step. Run the installer as a non-root user with sudo access (the installer rejects `root`).
 
 **Network firewall rules required:**
 
@@ -434,6 +445,20 @@ Source: 10.1.1.0/24, 10.2.1.0/24
 Dest: 10.1.2.100, 10.2.2.100
 Port: 5432/tcp
 
+# Receptor mesh (controllers peer with each other and with EVERY execution node,
+# including the other datacenter's, so this rule spans both datacenters)
+Source: 10.1.1.13-14, 10.1.1.19-20, 10.2.1.13-14, 10.2.1.19-20
+Dest: 10.1.1.13-14, 10.1.1.19-20, 10.2.1.13-14, 10.2.1.19-20
+Port: 27199/tcp
+
+# Execution nodes → managed hosts (SSH 22/tcp, WinRM 5986/tcp, etc. per your inventory)
+# and → the platform gateway / registry to pull execution environment images
+
+# Redis cluster (all [redis] nodes: gateway, hub, and EDA, in BOTH datacenters)
+Source: 10.1.1.11-12, 10.1.1.15-18, 10.2.1.11-12, 10.2.1.15-18
+Dest: 10.1.1.11-12, 10.1.1.15-18, 10.2.1.11-12, 10.2.1.15-18
+Port: 6379/tcp (client), 16379/tcp (cluster bus)
+
 # Datacenter state playbook (DC2 PostgreSQL nodes and admin host → AAP nodes)
 Source: 10.2.2.21-23, <admin host>
 Dest: 10.1.1.0/24, 10.2.1.0/24
@@ -449,6 +474,20 @@ Source: 10.1.2.0/24, 10.2.2.0/24
 Dest: 10.1.2.0/24, 10.2.2.0/24
 Port: 7800-7810/tcp
 ```
+
+#### Automation hub shared storage
+
+Two automation hub nodes in one installation must share content storage, and the installer's preflight check fails if you do not configure it. Set one of the following in the Step 9 inventory:
+
+| Option | Inventory variables | Notes |
+|--------|---------------------|-------|
+| NFS share | `hub_shared_data_path=nfs.example.com:/exports/hub` | `host:/path` format; mounted on every hub node |
+| S3-compatible object storage | `hub_storage_backend=s3`, `hub_s3_access_key`, `hub_s3_secret_key` | Preferred for DR because the bucket can replicate across regions |
+| Azure Blob | `hub_storage_backend=azure`, `hub_azure_account_name`, `hub_azure_account_key` | Same replication considerations as S3 |
+
+> **Warning:** Hub storage must survive the loss of DC1.
+>
+> The hub database is replicated to DC2, but the collection and container content it points to is not. If the share or bucket lives only in DC1, hub in DC2 will start after failover but fail to serve content. Use object storage with cross-region replication, or an NFS share that is replicated to DC2 and reachable from the DC2 hub nodes.
 
 ---
 
@@ -526,31 +565,36 @@ host    replication     replicator      10.1.2.23/32            scram-sha-256  #
 host    replication     replicator      10.2.2.21/32            scram-sha-256  # pg-dc2-1 (cross-DC)
 
 # AAP database access (both datacenters' AAP subnets)
-host    awx                     aap     10.1.1.0/24             scram-sha-256
-host    automationhub           aap     10.1.1.0/24             scram-sha-256
-host    automationedacontroller aap     10.1.1.0/24             scram-sha-256
-host    automationgateway       aap     10.1.1.0/24             scram-sha-256
-host    awx                     aap     10.2.1.0/24             scram-sha-256
-host    automationhub           aap     10.2.1.0/24             scram-sha-256
-host    automationedacontroller aap     10.2.1.0/24             scram-sha-256
-host    automationgateway       aap     10.2.1.0/24             scram-sha-256
+host    awx                     aap_controller  10.1.1.0/24             scram-sha-256
+host    automationhub           aap_hub         10.1.1.0/24             scram-sha-256
+host    automationedacontroller aap_eda         10.1.1.0/24             scram-sha-256
+host    automationgateway       aap_gateway     10.1.1.0/24             scram-sha-256
+host    awx                     aap_controller  10.2.1.0/24             scram-sha-256
+host    automationhub           aap_hub         10.2.1.0/24             scram-sha-256
+host    automationedacontroller aap_eda         10.2.1.0/24             scram-sha-256
+host    automationgateway       aap_gateway     10.2.1.0/24             scram-sha-256
 ```
 
 > **Why allow the DC2 AAP subnet on the DC1 primary?**
 >
-> AAP is installed once across all 16 nodes, and every node connects through `pg-rw.example.com`. During installation and upgrades, DC2 AAP nodes connect to the DC1 primary. Use the same `pg_hba.conf` entries on every PostgreSQL node so the rules are already correct on whichever node becomes primary.
+> AAP is installed once across all 20 AAP nodes, and every node connects through `pg-rw.example.com`. During installation and upgrades, DC2 AAP nodes connect to the DC1 primary. Use the same `pg_hba.conf` entries on every PostgreSQL node so the rules are already correct on whichever node becomes primary.
 
 #### Step 3: Initialize AAP databases
 
 ```sql
 -- On pg-dc1-1
-CREATE ROLE aap LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
+-- One role per component. Each *_pg_password in the installer inventory must
+-- match its role here; the installer resets these passwords from the inventory.
+CREATE ROLE aap_gateway LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
+CREATE ROLE aap_controller LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
+CREATE ROLE aap_hub LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
+CREATE ROLE aap_eda LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
 CREATE ROLE replicator REPLICATION LOGIN PASSWORD 'SCRAM-SHA-256$...' ENCRYPTED;
 
-CREATE DATABASE awx OWNER aap;
-CREATE DATABASE automationhub OWNER aap;
-CREATE DATABASE automationedacontroller OWNER aap;
-CREATE DATABASE automationgateway OWNER aap;
+CREATE DATABASE awx OWNER aap_controller;
+CREATE DATABASE automationhub OWNER aap_hub;
+CREATE DATABASE automationedacontroller OWNER aap_eda;
+CREATE DATABASE automationgateway OWNER aap_gateway;
 
 -- automation_hub requires hstore extension
 \c automationhub
@@ -683,7 +727,7 @@ barman-cloud-wal-archive --cloud-provider aws-s3 \
 
 **Duration:** Week 5-6
 
-**Key tasks:** Download AAP containerized installer, configure one inventory for 16 AAP VMs across both datacenters (including `dc1` and `dc2` groups), run the installer once against the global database endpoint, place DC2 in standby with the datacenter state playbook, verify database connectivity
+**Key tasks:** Download AAP containerized installer, configure one inventory for 20 AAP VMs across both datacenters (including `dc1` and `dc2` groups), run the installer once against the global database endpoint, place DC2 in standby with the datacenter state playbook, verify database connectivity
 
 <details markdown="1">
 <summary><strong>View detailed AAP installation steps →</strong></summary>
@@ -721,12 +765,23 @@ gateway2-dc1.example.com
 gateway1-dc2.example.com
 gateway2-dc2.example.com
 
-# Automation Controller (4 VMs - 2 per DC, dedicated)
+# Automation Controller (4 VMs - 2 per DC, control plane only; see receptor_type below)
 [automationcontroller]
 controller1-dc1.example.com
 controller2-dc1.example.com
 controller1-dc2.example.com
 controller2-dc2.example.com
+
+# Controllers only run the control plane; jobs run on the execution nodes below
+[automationcontroller:vars]
+receptor_type=control
+
+# Execution nodes (4 VMs - 2 per DC). These run automation jobs.
+[execution_nodes]
+exec1-dc1.example.com
+exec2-dc1.example.com
+exec1-dc2.example.com
+exec2-dc2.example.com
 
 # Automation Hub (4 VMs - 2 per DC with colocated Redis)
 [automationhub]
@@ -764,6 +819,8 @@ gateway1-dc1.example.com
 gateway2-dc1.example.com
 controller1-dc1.example.com
 controller2-dc1.example.com
+exec1-dc1.example.com
+exec2-dc1.example.com
 hub1-dc1.example.com
 hub2-dc1.example.com
 eda1-dc1.example.com
@@ -774,6 +831,8 @@ gateway1-dc2.example.com
 gateway2-dc2.example.com
 controller1-dc2.example.com
 controller2-dc2.example.com
+exec1-dc2.example.com
+exec2-dc2.example.com
 hub1-dc2.example.com
 hub2-dc2.example.com
 eda1-dc2.example.com
@@ -808,27 +867,34 @@ eda_pg_port=5432
 # Platform Gateway Configuration
 gateway_admin_password='<set your own>'
 gateway_pg_database='automationgateway'
-gateway_pg_username='aap'
+gateway_pg_username='aap_gateway'
 gateway_pg_password='<set your own>'
 gateway_main_url='https://aap.example.com'
 
 # Automation Controller Configuration
 controller_admin_password='<set your own>'
 controller_pg_database='awx'
-controller_pg_username='aap'
+controller_pg_username='aap_controller'
 controller_pg_password='<set your own>'
 
 # Automation Hub Configuration
 hub_admin_password='<set your own>'
 hub_pg_database='automationhub'
-hub_pg_username='aap'
+hub_pg_username='aap_hub'
 hub_pg_password='<set your own>'
 
 # Event-Driven Ansible Configuration
 eda_admin_password='<set your own>'
 eda_pg_database='automationedacontroller'
-eda_pg_username='aap'
+eda_pg_username='aap_eda'
 eda_pg_password='<set your own>'
+
+# Automation Hub shared content storage (required with two hub nodes).
+# Choose ONE option; see "Automation hub shared storage" in Phase 1.
+hub_shared_data_path='nfs.example.com:/exports/hub'
+# hub_storage_backend='s3'
+# hub_s3_access_key='<set your own>'
+# hub_s3_secret_key='<set your own>'
 
 # Optional: worker counts (installer defaults shown). aap-dc-state.yml
 # discovers the resulting worker units on each node, so no change is needed there.
@@ -843,7 +909,7 @@ eda_pg_password='<set your own>'
 
 > **Tip:** Containerized AAP uses user systemd.
 >
-> Enable lingering for the install user on every AAP node so services survive logout: `loginctl enable-linger <install_user>`. The datacenter state playbook sets `XDG_RUNTIME_DIR` for `systemctl --user`; without linger, non-interactive SSH sessions often fail with `Failed to connect to bus`.
+> The installer enables lingering for the install user on every node it manages, so user services survive logout. You only need to check it (`loginctl show-user <install_user> | grep Linger`) if the datacenter state playbook reports `Failed to connect to bus`, which non-interactive SSH sessions hit when lingering is off. The playbook sets `XDG_RUNTIME_DIR` for `systemctl --user` itself.
 
 #### Step 10: Install AAP across both datacenters (single run)
 
@@ -856,11 +922,11 @@ cd /opt/aap
 dig +short pg-rw.example.com
 # Expected: 10.1.2.100
 
-# Install all 16 AAP nodes (both datacenters) in one run
+# Install all 20 AAP nodes (both datacenters) in one run
 ansible-playbook -i inventory ansible.containerized_installer.install
 ```
 
-The installer enables and starts every AAP service on all 16 nodes, all connected to the DC1 primary through `pg-rw.example.com`. DC1 now serves traffic. Step 11 returns DC2 to standby.
+The installer enables and starts every AAP service on all 20 AAP nodes, all connected to the DC1 primary through `pg-rw.example.com`. DC1 now serves traffic. Step 11 returns DC2 to standby.
 
 #### Step 11: Create the datacenter state playbook and place DC2 in standby
 
@@ -872,6 +938,7 @@ For reference, these are the units the 2.6 containerized installer creates on ea
 |------------------|---------------|
 | `automationgateway` | `automation-gateway`, `automation-gateway-proxy` |
 | `automationcontroller` | `automation-controller-task`, `automation-controller-web`, `automation-controller-rsyslog`, `receptor` |
+| `execution_nodes` | `receptor` |
 | `automationhub` | `automation-hub-api`, `automation-hub-content`, `automation-hub-web`, `automation-hub-worker-1..N` (`hub_workers`) |
 | `automationeda` | `automation-eda-api`, `automation-eda-web`, `automation-eda-daphne`, `automation-eda-worker-1..N` (`eda_workers`), `automation-eda-activation-worker-1..N` (`eda_activation_workers`), `automation-eda-scheduler` |
 | `redis` | `redis-tcp` |
@@ -1024,7 +1091,7 @@ ansible-playbook -i inventory aap-dc-state.yml -e target_dc=dc2 -e aap_state=sto
 
 > **Critical:** Re-run this after every installer run.
 >
-> Each run of the containerized installer, including upgrades and configuration changes, enables and starts AAP services on all 16 nodes. Immediately afterward, run `aap-dc-state.yml -e target_dc=<standby dc> -e aap_state=stopped` to return the standby datacenter to standby.
+> Each run of the containerized installer, including upgrades and configuration changes, enables and starts AAP services on all 20 AAP nodes. Immediately afterward, run `aap-dc-state.yml -e target_dc=<standby dc> -e aap_state=stopped` to return the standby datacenter to standby.
 
 > **Tip:** Keep copies where failover runs.
 >
@@ -1038,7 +1105,7 @@ dig +short pg-rw.example.com
 # Expected: 10.1.2.100
 
 # Verify the endpoint reaches a read-write primary (from any host with the psql client)
-psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"
+psql -h pg-rw.example.com -U aap_controller -d awx -c "SELECT pg_is_in_recovery();"
 # Expected: f (false - this is the primary)
 
 # Verify DC2 is in standby (run from the administrator host)
@@ -1197,7 +1264,7 @@ Example Route53 configuration:
 ```json
 {
   "Type": "HTTPS",
-  "ResourcePath": "/api/v2/ping/",
+  "ResourcePath": "/api/gateway/v1/ping/",
   "FullyQualifiedDomainName": "aap-dc1.example.com",
   "Port": 443,
   "RequestInterval": 10,
@@ -1309,6 +1376,12 @@ curl -k https://gateway1-dc2.example.com/api/gateway/v1/ping/
 
 To test the fully automated path instead, let EFM perform the promotion (for example `efm promote` on the DC2 cluster) and watch `grep efm-failover /var/log/messages` on pg-dc2-1.
 
+Then run a job template and confirm it executes on `exec1-dc2` or `exec2-dc2`.
+
+> **Warning:** Check execution capacity after failover.
+>
+> The installer registers the execution nodes of both datacenters in the same `default` instance group, and each controller peers with every execution node. After failover, the stopped DC1 execution nodes show as unavailable in the Instances page, which is expected. Confirm that jobs are scheduled only on the DC2 nodes and do not queue waiting for DC1. If you see queued jobs, use dedicated instance groups per datacenter and point your job templates at the active one. This guide has not tested that scenario, so verify it during this test.
+
 #### Step 18: Test failback procedure (DC2 → DC1)
 
 See [Validation](#validation) section for complete failback procedure.
@@ -1379,8 +1452,9 @@ Document actual failover times:
 | **Global DB Endpoint** | `pg-rw` follows the primary | `dig +short pg-rw.example.com` returns `10.1.2.100` from every AAP node |
 | **AAP DC1** | Services running | `podman ps` shows all containers on all DC1 AAP nodes |
 | **AAP DC2** | Services stopped and disabled | `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` reports no changes; `podman ps` shows no containers on DC2 AAP nodes |
-| **Database Connectivity** | AAP can reach the primary | `psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"` returns `f` |
-| **AAP API** | AAP API responding | `curl -k https://aap.example.com/api/v2/ping/` returns 200 |
+| **Execution Nodes** | Job capacity available in the active DC | In the platform UI under Automation Execution, Infrastructure, Instances, the active datacenter's `exec1` and `exec2` show Ready |
+| **Database Connectivity** | AAP can reach the primary | `psql -h pg-rw.example.com -U aap_controller -d awx -c "SELECT pg_is_in_recovery();"` returns `f` |
+| **AAP API** | AAP API responding | `curl -k https://aap.example.com/api/gateway/v1/ping/` returns 200 |
 | **Local Failover** | EFM promotes local standby | Stop pg-dc1-1; pg-dc1-2 becomes primary within 60s |
 | **Cross-DC Failover** | EFM promotes DC2, moves `pg-rw`, and starts AAP | Promote pg-dc2-1; `pg-rw` resolves to `10.2.2.100` and AAP starts in DC2 within 5 minutes |
 | **GLB Routing** | Traffic redirects to DC2 | `curl https://aap.example.com` resolves to DC2 after failover |
@@ -1422,7 +1496,7 @@ exit 0
 # /usr/local/bin/check-aap-health.sh
 
 AAP_URL="${1:-https://localhost}"
-HTTP_CODE=$(curl -k -s -o /dev/null -w "%{http_code}" --max-time 10 "$AAP_URL/api/v2/ping/")
+HTTP_CODE=$(curl -k -s -o /dev/null -w "%{http_code}" --max-time 10 "$AAP_URL/api/gateway/v1/ping/")
 
 if [ "$HTTP_CODE" = "200" ]; then
     echo "OK: AAP API responding"
@@ -1490,7 +1564,7 @@ curl -k https://aap.example.com/api/gateway/v1/ping/
 |---------|-------------|-----|
 | Replication lag increasing | WAN bandwidth saturated or high latency | Verify network connectivity; check `pg_stat_replication` for `write_lag`, `flush_lag`, `replay_lag` |
 | EFM failover does not trigger | `auto.failover=false` or insufficient quorum | Verify EFM properties; ensure majority of nodes can communicate |
-| AAP containers fail to start in DC2 | `pg-rw` still resolves to the old VIP, or the database is still in recovery | Check `dig +short pg-rw.example.com` from a DC2 AAP node; test with `psql -h pg-rw.example.com -U aap -d awx -c "SELECT pg_is_in_recovery();"` (expect `f`) |
+| AAP containers fail to start in DC2 | `pg-rw` still resolves to the old VIP, or the database is still in recovery | Check `dig +short pg-rw.example.com` from a DC2 AAP node; test with `psql -h pg-rw.example.com -U aap_controller -d awx -c "SELECT pg_is_in_recovery();"` (expect `f`) |
 | Post-promotion script exits with "does not resolve" | DNS update failed or TTL longer than `DNS_WAIT` | Run `/etc/aap-dr/update-pg-rw-dns.sh <VIP>` by hand and check the DNS server logs; lower the `pg-rw` TTL or raise `DNS_WAIT` |
 | DC2 services running after an upgrade or installer re-run | The containerized installer enables and starts services on every node | Run `aap-dc-state.yml -e target_dc=dc2 -e aap_state=stopped` after every installer run |
 | `Failed to connect to bus` from the playbook | Lingering not enabled for the install user | Run `loginctl enable-linger <install_user>` on the affected AAP node |
@@ -1561,21 +1635,31 @@ ssh pg-dc2-1 "sudo -u efm /usr/edb/efm-4.7/bin/efm-orchestrated-failover.sh efm 
 # Option 1: Via AAP UI
 # 1. Log in to https://aap.example.com
 # 2. Navigate to Event-Driven Ansible → Rulebook Activations
-# 3. For each activation in "Stopped" state, click "Restart"
+# 3. For each activation that is not Running (for example "Workers offline"
+#    or "Stopped"), click "Restart"
 
-# Option 2: Via API
+# Option 2: Via API (through the platform gateway)
 AAP_TOKEN="<your_token>"
 AAP_URL="https://aap.example.com"
 
-# List all activations
+# List all activations and their status
 curl -k -H "Authorization: Bearer ${AAP_TOKEN}" \
-  "${AAP_URL}/api/eda/v1/activations/" | jq '.results[] | {id, name, is_enabled}'
+  "${AAP_URL}/api/eda/v1/activations/" | jq '.results[] | {id, name, is_enabled, status}'
 
 # Restart specific activation by ID
 ACTIVATION_ID=42
 curl -k -X POST -H "Authorization: Bearer ${AAP_TOKEN}" \
   "${AAP_URL}/api/eda/v1/activations/${ACTIVATION_ID}/restart/"
+
+# An activation whose status is "workers offline" (its DC1 worker node is gone)
+# is refused with 409 Conflict unless you force the restart
+curl -k -X POST -H "Authorization: Bearer ${AAP_TOKEN}" \
+  "${AAP_URL}/api/eda/v1/activations/${ACTIVATION_ID}/restart/?force=true"
 ```
+
+> **Warning:** Only force-restart after DC1 is confirmed down.
+>
+> After a cross-datacenter failover, activations that were running on DC1 show `workers offline`, and a plain restart returns `409 Conflict`. The refusal exists because a restart can leave an orphaned container running on the old worker node. Confirm that the DC1 EDA nodes are stopped or unreachable, then restart with `?force=true`.
 
 **Why manual restart is required:** EDA activations maintain stateful connections to event sources (webhooks, Kafka topics, etc.). Automated restart during failover could cause duplicate event processing or message loss. Manual verification ensures event source connectivity and state consistency before resuming.
 
@@ -1621,15 +1705,15 @@ By implementing this multi-datacenter Active-Passive DR architecture, you have d
 
 - **RTO < 5 minutes** -- automated failover via EFM eliminates manual intervention during datacenter failures
 - **RPO < 5 seconds** -- streaming replication protects against data loss for mission-critical automation workflows
-- **Production-validated topology** -- based on Red Hat's Container Enterprise Topology extended to multi-datacenter configuration
+- **Tested building blocks** -- based on Red Hat's Container Enterprise Topology extended to multi-datacenter configuration
 - **Complete operational runbook** -- daily health checks, emergency failover procedures, and failback validation commands
 - **Automated orchestration** -- EFM post-promotion script moves the global database endpoint and runs an Ansible playbook that activates AAP in the surviving datacenter without operator intervention
 - **Inventory-driven operations** -- `dc1` and `dc2` inventory groups tell one playbook which nodes to act on, and it discovers the AAP services on each node, for installs, upgrades, failover, failback, and maintenance
 
 **Infrastructure scale:**
 
-- **24 VMs total** (12 per datacenter)
-- **66 vCPU, 264GB RAM per datacenter**
+- **28 VMs total** (14 per datacenter)
+- **74 vCPU, 296GB RAM per datacenter**
 - **Conforms to Red Hat AAP 2.6 Container Enterprise Topology** for single-datacenter design
 - **Extends with multi-datacenter Active-Passive DR** for mission-critical use cases
 
