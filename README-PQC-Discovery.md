@@ -70,7 +70,7 @@ Ansible Automation Platform runs two jobs against the same inventory. The first 
 
 - **Ansible Automation Platform** holds the inventory, the machine credential, RBAC, the survey, and the job history. The same inventory can change the policy again when the bar moves.
 - **Red Hat Enterprise Linux** supplies the agile control. The crypto-policy covers TLS and OpenSSH so each application does not carry its own algorithm list.
-- **[pqc.ansible](https://github.com/nmartins0611/pqc.ansible)** is the unsupported demonstration content. `playbooks/discover_and_qualify.yml` writes one CycloneDX 1.6 CBOM per host and a fleet report. `playbooks/remediate_framework.yml` applies one profile. `playbooks/remediate.yml` sets the crypto-policy and, only where crypto-policies are absent, an SSH or nginx algorithm list.
+- **[pqc.ansible](https://github.com/ansible-tmm/pqc.ansible)** is the unsupported demonstration content. `playbooks/discover_and_qualify.yml` writes one CycloneDX 1.6 CBOM per host and a fleet report. `playbooks/remediate_framework.yml` applies one profile. `playbooks/remediate.yml` sets the crypto-policy and, only where crypto-policies are absent, an SSH or nginx algorithm list.
 
 ### Who Benefits
 
@@ -83,7 +83,7 @@ Ansible Automation Platform runs two jobs against the same inventory. The first 
 **Recommended demos and self-paced labs**
 
 - [Ansible self-paced labs](https://www.redhat.com/en/interactive-labs/ansible)
-- Worked example and source: [pqc.ansible](https://github.com/nmartins0611/pqc.ansible)
+- Worked example and source: [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible)
 
 There is no supported lab for this collection. Treat a local run as a demonstration, and keep the first remediation launch in dry-run.
 
@@ -99,7 +99,7 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 | Collection | Type | When this guide needs it |
 |-----------|------|--------------------------|
-| [pqc.ansible](https://github.com/nmartins0611/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change. The requirements file installs it from Git |
+| [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change. The requirements file installs it from Git |
 | [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | Listed in `ee/requirements.yml` because the report host opens its port with `ansible.posix.firewalld`. Delete that line when `pqc_report_host` stays empty |
 
 `ee/requirements-optional.yml` is not part of this execution environment. Add one row only when you turn that feature on.
@@ -176,13 +176,13 @@ In automation controller, add a project.
 |-------|-------|
 | **Name** | `PQC discovery content` |
 | **Source control type** | Git |
-| **Source control URL** | `https://github.com/nmartins0611/pqc.ansible` |
+| **Source control URL** | `https://github.com/ansible-tmm/pqc.ansible` |
 | **Source control branch** | The branch you have reviewed. `rhel-fixes` contains the crypto-policy behavior this guide describes |
 | **Options** | Update revision on launch |
 
 Sync the project and confirm `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` are in the project. `playbooks/pqc_pipeline.yml` is not part of this collection. Do not point a job template at it.
 
-Point the job template at an execution environment built from `ee/requirements.yml`. A project sync does not install those collections into the default execution environment. That file contains `pqc.ansible` and `ansible.posix`. It installs the collection from the `main` branch. Until `rhel-fixes` is merged, set that entry's `version` to `rhel-fixes` or the image will not contain the crypto-policy behavior this guide describes. Copy a row from `ee/requirements-optional.yml` only when you turn that feature on.
+Point the job template at an execution environment built from `ee/requirements.yml`. A project sync does not install those collections into the default execution environment. That file contains `pqc.ansible` and `ansible.posix`. Set the `pqc.ansible` entry `source` to `https://github.com/ansible-tmm/pqc.ansible.git`. Until `rhel-fixes` is merged, set that entry's `version` to `rhel-fixes` or the image will not contain the crypto-policy behavior this guide describes. Copy a row from `ee/requirements-optional.yml` only when you turn that feature on.
 
 ### Step 2: Run discovery
 
