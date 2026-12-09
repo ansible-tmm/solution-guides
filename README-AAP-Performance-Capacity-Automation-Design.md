@@ -3,7 +3,7 @@
 
 <h1>Designing a reliable, measurable Ansible Automation Platform workload</h1>
 
-<span class="guide-type-badge guide-type-badge--solution"><i class="fas fa-check-circle" aria-hidden="true"></i> Solution Guide</span>
+<span class="guide-type-badge guide-type-badge--implementation"><i class="fas fa-cogs" aria-hidden="true"></i> Implementation Guide</span>
 
 </div>
 
@@ -39,6 +39,7 @@ This guide provides an evidence-based method to assess, design, operate, and red
 - [Validation](#validation)
 - [Maturity path](#maturity-path)
 - [Summary](#summary)
+- [Next Steps](#next-steps)
 
 ## Background
 
@@ -454,4 +455,11 @@ Reliable AAP performance comes from understanding the workload as a system. Meas
 - [AAP monitoring guidance](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/observe-ensure_system_health_and_efficiency_through_monitoring)
 - [AAP platform performance optimization](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/2.7/optimize-optimize_platform_performance)
 - [Red Hat Ansible Automation Platform documentation](https://docs.redhat.com/en/documentation/red_hat_ansible_automation_platform/)
+
+## Next Steps
+
+> **Work in Progress.**
+>
+> Replace this stub before publishing: add concrete CTAs (trial, consulting, training, or back to the catalog). See [Implementation Guide Next Steps](README-best-practices-implementation.md#9-next-steps).
+
 {% endraw %}

@@ -532,7 +532,7 @@
       "path": "README-AAP-Performance-Capacity-Automation-Design.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-AAP-Performance-Capacity-Automation-Design",
       "status": "wip",
-      "type": "solution",
+      "type": "implementation",
       "owner": "chadmf",
       "co_owners": [],
       "parent": null,
