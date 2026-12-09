@@ -95,23 +95,40 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 ### Featured Ansible Content Collections
 
-`pqc.ansible` is not published on Automation Hub. Its `galaxy.yml` installs no other collection. The execution environment for this guide is built from `ee/requirements.yml`.
+`pqc.ansible` is not published on Automation Hub. Install it from Git. `galaxy.yml` on `main` declares five dependencies, and installing the collection installs those too.
 
 | Collection | Type | When this guide needs it |
 |-----------|------|--------------------------|
-| [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change. The requirements file installs it from Git |
-| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | Listed in `ee/requirements.yml` because the report host opens its port with `ansible.posix.firewalld`. Delete that line when `pqc_report_host` stays empty |
-
-`ee/requirements-optional.yml` is not part of this execution environment. Add one row only when you turn that feature on.
-
-| Collection | Type | Add it for |
-|-----------|------|------------|
-| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | The Windows read-only role. Also install `pywinrm`. `playbooks/discover_and_qualify.yml` does not call that role |
-| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | nginx certificate inspection. No certified collection provides that module. The role default `pqc_collect_nginx_certs` is `false`, so this guide leaves it out. System certificates are still read with OpenSSL |
-| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Vault issue and PKI roles. Also install `hvac`. This guide does not run those roles |
-| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Vault install only |
+| [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change |
+| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld`. `galaxy.yml` requires it even when `pqc_report_host` is empty |
+| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Declared in `galaxy.yml`. Keep `pqc_collect_nginx_certs` false. System certificates are read with OpenSSL |
+| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Declared for the Windows read-only role. `playbooks/discover_and_qualify.yml` does not call that role. The execution environment installs `pywinrm` for it |
+| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Declared for Vault roles. This guide does not run those roles. The execution environment installs `hvac` for them |
+| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Declared for the Vault install path. This guide does not run that path |
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
+
+Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. `main` has the crypto-policy behavior this guide describes. The requirements file on `main` still clones `https://github.com/nmartins0611/pqc.ansible.git`, and that repository does not contain this behavior. Set `source` to the team repository below and leave `version` at `main`. There is no `ee/requirements-optional.yml`.
+
+```yaml
+---
+collections:
+  - name: pqc.ansible
+    source: https://github.com/ansible-tmm/pqc.ansible.git
+    type: git
+    version: main
+  - name: community.crypto
+  - name: ansible.posix
+  - name: community.general
+  - name: community.hashi_vault
+  - name: ansible.windows
+```
+
+```bash
+ansible-builder build -f ee/execution-environment.yml -t pqc-ansible-ee:latest -v3
+```
+
+Point the job templates at `pqc-ansible-ee:latest`. A project sync does not install these collections into the default execution environment.
 
 ### External Systems
 
@@ -122,13 +139,17 @@ Do not infer certification from the `pqc` namespace. The GitHub README is the co
 | Windows hosts | Optional | WinRM for a read-only Schannel, OpenSSH, and certificate-store scan. No Windows change role |
 | HashiCorp Vault | No | Leave it out of this workflow. Issuance in the collection is classical |
 
+> **Warning:** Dedicate the report host.
+>
+> The report role installs nginx, replaces `/etc/nginx/nginx.conf`, and adds a site on port 8080. A server block that lived in the main nginx file is removed. Files already in `/etc/nginx/conf.d/` stay.
+
 **Cost and resource notes.** No GPU, paid API, or extra subscription is required beyond Ansible Automation Platform and the RHEL systems you already operate. Discovery is a short SSH job. Budget a change window when you later restart `sshd`. `httpd`, `nginx`, and any other long-running consumer of the crypto-policy still need their own restart. The role does not reboot the host.
 
 **Operational impact**
 
 | Step | Impact | What changes |
 |------|--------|----------------|
-| Discovery | **None** | Reads the host. Writes the report on the controller, and on the report host when you set one |
+| Discovery | **None** | Reads the scanned hosts. Writes the report on the execution node, and on the report host when you set one |
 | Remediation dry-run | **None** | Assesses the crypto-policy, SSH, and nginx. Does not write |
 | Apply on RHEL | **Medium** | Sets the crypto-policy and restarts `sshd` only |
 | Apply where crypto-policies are absent | **Medium** | Writes an SSH drop-in or an nginx snippet, then runs `sshd -t` or `nginx -t` |
@@ -154,11 +175,22 @@ graph LR
   F --> G[Scan again]
 ```
 
+The scan runs over SSH. The report is written on the execution node, then copied when `pqc_report_host` names a host.
+
+```mermaid
+graph TD
+  A[Controller job] --> B[Execution node]
+  B -->|SSH read| C[RHEL hosts]
+  B -->|Copy report| D[Report host]
+```
+
+The execution node copy is `/tmp/pqc-reports`, and that copy disappears when the job ends. The report host keeps `/var/www/pqc-reports`. nginx serves `profile-report.html` on port 8080.
+
 ### Narrative Walkthrough
 
 A schedule or an operator launches the discovery job to see whether the fleet can still change algorithms from one place. The job skips `localhost` and skips `pqc_report_host` when that variable names a host in the inventory. Every other host is read with the tools already on the system: OpenSSL, `sshd -T`, `update-crypto-policies` when it exists, and the certificate stores.
 
-The controller writes one CycloneDX 1.6 CBOM per host and compares it with the profiles selected for that run. A host outside a profile's groups is `not_applicable`. A host in scope receives `allow`, `deprecated`, or `deny`. `allow` means nothing is disallowed at the date you chose. An acceptable gap is still visible. In 2026, a classical public key is still acceptable under the NIST profile in this content. It is not evidence that the host is post-quantum ready. Pass `pqc_as_of` when you want the job to judge a later milestone now.
+The execution node writes one CycloneDX 1.6 CBOM per host and compares it with the profiles selected for that run. A host outside a profile's groups is `not_applicable`. A host in scope receives `allow`, `deprecated`, or `deny`. `allow` means nothing is disallowed at the date you chose. An acceptable gap is still visible. In 2026, a classical public key is still acceptable under the NIST profile in this content. It is not evidence that the host is post-quantum ready. Pass `pqc_as_of` when you want the job to judge a later milestone now.
 
 The remediation job is separate. For a NIST profile it appends `:PQ` where that module exists, and on RHEL 10.1 and later it removes `NO-PQ` from `DEFAULT`, `LEGACY`, `FUTURE`, or `FIPS`. It restarts `sshd`. It does not write `KexAlgorithms` or `ssl_ecdh_curve` when `update-crypto-policies` is installed, including on SUSE and Amazon Linux. Where that tool is absent, it writes an SSH drop-in named `10-pqc-kex.conf` only for a key exchange OpenSSH actually lists, and an nginx curve list only when OpenSSL advertises a hybrid group. A failed `sshd -t` or `nginx -t` removes that file.
 
@@ -177,20 +209,18 @@ In automation controller, add a project.
 | **Name** | `PQC discovery content` |
 | **Source control type** | Git |
 | **Source control URL** | `https://github.com/ansible-tmm/pqc.ansible` |
-| **Source control branch** | The branch you have reviewed. `rhel-fixes` contains the crypto-policy behavior this guide describes |
+| **Source control branch** | `main` |
 | **Options** | Update revision on launch |
 
 Sync the project and confirm `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` are in the project. `playbooks/pqc_pipeline.yml` is not part of this collection. Do not point a job template at it.
 
-Point the job template at an execution environment built from `ee/requirements.yml`. A project sync does not install those collections into the default execution environment. That file contains `pqc.ansible` and `ansible.posix`. Set the `pqc.ansible` entry `source` to `https://github.com/ansible-tmm/pqc.ansible.git`. Until `rhel-fixes` is merged, set that entry's `version` to `rhel-fixes` or the image will not contain the crypto-policy behavior this guide describes. Copy a row from `ee/requirements-optional.yml` only when you turn that feature on.
+Point each job template at `pqc-ansible-ee:latest` from Prerequisites. A project sync does not install those collections into the default execution environment. The project branch is `main`. In `ee/requirements.yml`, set the `pqc.ansible` source to `https://github.com/ansible-tmm/pqc.ansible.git` and leave `version` at `main`.
 
 ### Step 2: Run discovery
 
 **Operational impact:** None
 
-Create a job template. The screenshot below shows a discovery template pointed at this content.
-
-<img src="assets/images/pqc_discovery.png" alt="Discovery job template in automation controller">
+Create a job template.
 
 | Field | Value |
 |-------|-------|
@@ -209,16 +239,36 @@ Survey fields, with these defaults:
 pqc_report_dir: /tmp/pqc-reports
 pqc_report_host: ""
 pqc_as_of: ""
+pqc_profiles: nist-ir-8547,nist-ir-8547-high-impact,cnsa-2.0,bsi-tr-02102-1,eu-pqc-high-risk,pci-dss-12.3.3
 pqc_collect_nginx_certs: false
 ```
 
-Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report on port 8080. That host is not scanned, and the execution environment then needs `ansible.posix`. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_collect_nginx_certs: false` is the role default. Set it to `true` only after `community.crypto` is in the execution environment.
+Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset. `pqc_collect_nginx_certs: false` is the role default. The execution environment already includes `community.crypto`. Set the variable to `true` only when nginx certificates should appear in the CBOM.
 
-The play writes the CBOM and the fleet HTML report itself. You do not need `pqc_write_cbom` or `pqc_write_html_report` for this template. Set `pqc_collect_system_certs: false` only when a host has a certificate store large enough to blow the job timeout. Those certificates then stay out of the CBOM.
+A host is judged only against profiles whose groups contain it. Any other profile returns `not_applicable`.
 
-Launch the template. A successful job prints a readiness line per host and a verdict per host and profile. Controller job output also exposes `pqc_verdicts` through `set_stats`.
+| Profile | Inventory group | In scope when |
+|---------|-----------------|---------------|
+| `nist-ir-8547` | `all` | Every scanned host. Classical public keys stay acceptable at the current milestone |
+| `nist-ir-8547-high-impact` | `high-impact` or `hva` | The host is in one of those groups. The same public-key rule, plus TLS 1.3 |
+| `bsi-tr-02102-1` | `all` | Every scanned host. Key agreement must be hybrid. A pure post-quantum key agreement fails this profile |
+| `eu-pqc-high-risk` | `finance` or `critical-infrastructure` | The host is in one of those groups |
+| `cnsa-2.0` | `all` | Every scanned host. ML-KEM-768 fails. The change job does not modify the host |
+| `pci-dss-12.3.3` | `cardholder` or `pci` | The host is in one of those groups. The profile checks the inventory, and the change job does not modify the host |
 
-<img src="assets/images/pqc_reports.png" alt="Fleet profile report produced by the discovery job">
+`playbooks/discover_and_qualify.yml` writes one CBOM per host. The task delegates to localhost, which on Automation Controller is the execution node:
+
+```yaml
+- name: Write the CBOM on the controller
+  pqc.ansible.generate_cbom:
+    crypto_report: "{{ pqc_crypto_report }}"
+    output_file: "{{ pqc_report_dir }}/{{ pqc_cbom_stem }}.cbom.json"
+  delegate_to: localhost
+```
+
+`pqc_cbom_stem` is the inventory hostname, with every character outside `A-Za-z0-9._-` replaced by `_`. The same play writes `profile-report.html` and publishes `pqc_verdicts` through `set_stats`. You do not need `pqc_write_cbom` or `pqc_write_html_report` for this template. Set `pqc_collect_system_certs: false` only when a host has a certificate store large enough to blow the job timeout. Those certificates then stay out of the CBOM.
+
+Launch the template. A successful job prints a readiness line per host and a verdict per host and profile.
 
 > **Tip:** Put the report host in the inventory and in the job limit.
 >
@@ -246,9 +296,9 @@ pqc_safe_dry_run: true
 remediate_crypto_allow_fips: false
 ```
 
-`pqc_remediate_profile` must be one of `nist-ir-8547`, `nist-ir-8547-high-impact`, `bsi-tr-02102-1`, `eu-pqc-high-risk`, `cnsa-2.0`, or `pci-dss-12.3.3`. CNSA 2.0 and PCI DSS 12.3.3 record the gap and do not change the host. High-impact holds nginx to TLS 1.3 only on hosts that do not have crypto-policies.
+`pqc_remediate_profile` must be one of `nist-ir-8547`, `nist-ir-8547-high-impact`, `bsi-tr-02102-1`, `eu-pqc-high-risk`, `cnsa-2.0`, or `pci-dss-12.3.3`. Only the two NIST profiles change the system crypto-policy.
 
-Launch with `pqc_safe_dry_run: true`. Read the job output before you change the survey answer. The NIST path will name the crypto-policy it would apply and will not write an SSH or nginx algorithm line on a crypto-policy host.
+Launch with `pqc_safe_dry_run: true`. Read the job output before you change the survey answer. A NIST dry-run names the crypto-policy it would apply, prints `Current policy`, and does not write an SSH or nginx algorithm line on a crypto-policy host. Copy the `Current policy` value. [Validation](#validation) uses it to revert.
 
 ### Step 4: Apply the crypto-policy
 
@@ -256,7 +306,7 @@ Launch with `pqc_safe_dry_run: true`. Read the job output before you change the 
 
 Relaunch the same template with `pqc_safe_dry_run: false`. Leave `remediate_crypto_allow_fips` false unless a reviewed change has accepted `FIPS:PQ` on RHEL 9.7 or later. Applying that subpolicy is not a FIPS 140 validation claim.
 
-What the job actually writes:
+What `nist-ir-8547` writes:
 
 | Host | Change |
 |------|--------|
@@ -265,7 +315,26 @@ What the job actually writes:
 | FIPS, opt-in false | No change |
 | `update-crypto-policies` absent | SSH drop-in `/etc/ssh/sshd_config.d/10-pqc-kex.conf` when OpenSSH lists a hybrid key exchange. nginx curve list only when OpenSSL advertises a hybrid group |
 
-`httpd` and `nginx` do not restart in this job. Restart them in the same window if they must present the new policy. Then launch **PQC discovery** again.
+`nist-ir-8547-high-impact` uses that same crypto-policy change. Where `update-crypto-policies` is absent, it also holds nginx to TLS 1.3.
+
+`bsi-tr-02102-1` and `eu-pqc-high-risk` do not change a host that has `update-crypto-policies`. They write the SSH drop-in or the nginx curve list only where that tool is absent.
+
+`cnsa-2.0` and `pci-dss-12.3.3` record the gap and do not change the host.
+
+On a NIST profile, `roles/remediate_crypto_policy/tasks/apply.yml` sets the policy chosen during assess. The survey does not set `_target_policy`. `playbooks/remediate_framework.yml` selects the NIST role, and that role includes this file only when `pqc_safe_dry_run` is false:
+
+```yaml
+- name: Set system-wide crypto policy
+  ansible.builtin.command:
+    cmd: "update-crypto-policies --set {{ _target_policy }}"
+  register: _policy_set_result
+  when:
+    - _crypto_policy_skip_reason | length == 0
+    - _crypto_assessment.policy_needs_update | bool
+  changed_when: "'Setting system policy' in (_policy_set_result.stdout | default(''))"
+```
+
+The role then restarts `sshd` and waits for SSH to return. `httpd` and `nginx` do not restart in this job. Restart them in the same window if they must present the new policy. Then launch **PQC discovery** again.
 
 > **Warning:** Do not add `ssl_ecdh_curve` or `KexAlgorithms` on a host that uses crypto-policies.
 >
@@ -275,9 +344,20 @@ What the job actually writes:
 
 ### Test
 
+**Discovery**
+
+Read the job log. When `pqc_report_host` is set, the same log prints the report URL. Confirm the file is served:
+
+```bash
+curl -fsS -o /dev/null -w '%{http_code}\n' http://<report-host>:8080/profile-report.html
+curl -fsS -o /dev/null -w '%{http_code}\n' http://<report-host>:8080/
+```
+
+**Crypto-policy, after a NIST apply**
+
 On a host the change job marked as updated, run the checks that match that host. Do not expect one output on every release.
 
-**Crypto-policy**
+Record `update-crypto-policies --show` from the dry-run `Current policy` line before the apply, and run it again after:
 
 ```bash
 update-crypto-policies --show
@@ -305,6 +385,15 @@ nginx -t
 
 ### Expected Result
 
+Discovery prints one readiness line per host and one verdict line per host and profile. Counts and the score come from that host. The shape of the line is stable:
+
+```text
+rhel01.example.com: 40% (8 pass / 12 fail). CBOM /tmp/pqc-reports/rhel01.example.com.cbom.json
+rhel01.example.com nist-ir-8547 as of 2026-12-09: allow (milestone now)
+```
+
+A classical certificate can still sit beside verdict `allow`. With a report host, both `curl` commands print `200`. `http://<report-host>:8080/` serves `profile-report.html` because that file is the nginx index.
+
 `update-crypto-policies --show` after a NIST apply:
 
 ```text
@@ -323,12 +412,24 @@ On any host where `update-crypto-policies` exists, both `test` commands print `n
 
 The next discovery job writes a new CBOM. A classical certificate is still present. Verdict `allow` at today's date still allows gaps the current milestone calls acceptable.
 
+### Revert
+
+Use the `Current policy` value copied from the dry-run. From a console on the host, if SSH did not return:
+
+```bash
+update-crypto-policies --set '<value recorded before the job>'
+systemctl restart sshd
+```
+
+On RHEL 10.1 the recorded value may be `DEFAULT:NO-PQ`. On RHEL 9.7, before `:PQ` is appended, it is often `DEFAULT`. Set the recorded value.
+
 ### Troubleshooting
 
 | Symptom | Likely Cause | Fix |
 |---------|--------------|-----|
 | `No host produced a cryptographic posture report` | The job limit was `localhost`, or every host was the report host | Limit the job to the systems you want to scan, and keep the report host in the inventory without making it the only host |
-| Report disappears when the job ends | `pqc_report_host` was empty, so the files stayed on the execution node | Set `pqc_report_host` to the exact inventory hostname and open `http://<that-host>:8080/` |
+| Report disappears when the job ends | `pqc_report_host` was empty, so the files stayed on the execution node | Set `pqc_report_host` to the exact inventory hostname and open `http://<that-host>:8080/profile-report.html` |
+| SSH does not return after the policy job | `sshd` restarted into a policy the client cannot negotiate | From a console, set the crypto-policy recorded before the job, then `systemctl restart sshd` |
 | SSH drop-in was not written on RHEL | `update-crypto-policies` is installed, so the role refuses the drop-in | Read `update-crypto-policies --show`. Fix the policy. Do not add a `KexAlgorithms` line |
 | `sshd -T` has no ML-KEM name on RHEL 9.7 | `:PQ` on 9.7 is hybrid TLS only | Plan the OpenSSH change for 9.8 or later. Restarting `sshd` on 9.7 does not add `mlkem768x25519-sha256` |
 | `sshd -t` or `nginx -t` failed | The drop-in named a group the local build does not have | The role deletes that file. Leave the host unchanged until OpenSSH or nginx and OpenSSL advertise the hybrid name |
