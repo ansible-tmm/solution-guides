@@ -109,7 +109,7 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
 
-Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. `main` has the crypto-policy behavior this guide describes. The requirements file on `main` still clones `https://github.com/nmartins0611/pqc.ansible.git`, and that repository does not contain this behavior. Set `source` to the team repository below and leave `version` at `main`. There is no `ee/requirements-optional.yml`.
+Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. `main` has the crypto-policy behavior this guide describes. In `ee/requirements.yml`, set the `pqc.ansible` `source` to `https://github.com/ansible-tmm/pqc.ansible.git` and leave `version` at `main`. There is no `ee/requirements-optional.yml`.
 
 ```yaml
 ---
