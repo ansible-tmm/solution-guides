@@ -722,10 +722,10 @@ patternfly: true
             </span>
           </div>
           <div class="pf-v6-c-card__title">
-            <h3 class="pf-v6-c-card__title-text">PQC Discovery</h3>
+            <h3 class="pf-v6-c-card__title-text">Change host cryptography from one policy, then prove it</h3>
           </div>
           <div class="pf-v6-c-card__body">
-            Assess Post-Quantum Cryptography (PQC) readiness across RHEL 8/9/10 and provide automated remediation for system crypto-policies, SSH, and nginx.
+            One discovery job writes a CBOM and a verdict per host. A later job changes the RHEL crypto-policy, restarts sshd, and leaves application algorithm lines untouched where that policy already applies.
           </div>
           <div class="pf-v6-c-card__footer">
             <span class="card-partner-logo-set card-partner-logo-set--rhel">

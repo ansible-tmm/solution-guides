@@ -19,7 +19,7 @@ Solution guides for AI-driven automation with Ansible Automation Platform.
 | AAP HA/DR on OpenShift with CloudNativePG | [README-AAP-HA-DR-OpenShift.md](README-AAP-HA-DR-OpenShift.md) | |
 | Proactive vulnerability remediation with Satellite, Event-Driven Ansible, and Lightspeed On-Premises | [README-Satellite-CVE-Remediation.md](README-Satellite-CVE-Remediation.md) | |
 | Automated runtime mitigation for Linux OT hosts | [README-Falco-runtime-mitigation.md](README-Falco-runtime-mitigation.md) | |
-| PQC Discovery - Post-Quantum Cryptography readiness on RHEL | [README-PQC-Discovery.md](README-PQC-Discovery.md) | |
+| Change host cryptography from one policy, then prove it | [README-PQC-Discovery.md](README-PQC-Discovery.md) | |
 | Automated CVE response and compliance verification with CME | [README-CME.md](README-CME.md) | |
 | Security automation with Splunk and Event-Driven Ansible | [README-Splunk-Security-EDA.md](README-Splunk-Security-EDA.md) (brute-force remediation and CVE defend/contain/comply) | |
 | AI-driven CVE routing and remediation with Automation orchestrator | [README-AO-driven-CVE-routing.md](README-AO-driven-CVE-routing.md) | |
