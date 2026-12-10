@@ -1,5 +1,5 @@
 ---
-title: Change host cryptography from one policy, then prove it
+title: PQC Discovery: Crypto Agility Automated
 tags: [ansible, pqc, cryptography, crypto-agility, security, rhel, solution-guide]
 ---
 
@@ -7,7 +7,7 @@ tags: [ansible, pqc, cryptography, crypto-agility, security, rhel, solution-guid
 
 <div class="guide-header">
 
-<h1>Change host cryptography from one policy, then prove it</h1>
+<h1>PQC Discovery: Crypto Agility Automated</h1>
 
 <span class="guide-type-badge guide-type-badge--solution"><i class="fas fa-check-circle" aria-hidden="true"></i> Solution Guide</span>
 
