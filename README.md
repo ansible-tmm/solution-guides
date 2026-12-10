@@ -31,16 +31,15 @@ Solution guides for AI-driven automation with Ansible Automation Platform.
 
 ## Contributing
 
-Start here if you are new to GitHub or to this repo:
+**Docs as code.** Guides are markdown in GitHub. You fork, edit on a branch, [preview on your own GitHub Pages](contributing.md#3-preview-on-your-github-pages-fork), and open a pull request -- no emailed Word files. Full walkthrough (including optional SCM background and AI prompts for Cursor / Grok Build, Claude Code, and Codex): **[How to contribute](contributing.md)**.
 
 | Resource | Description |
 |----------|-------------|
-| [How to contribute](contributing.md) | Pull requests, fork GitHub Pages preview, AI client prompts, and how this docs system works. |
-| [Best Practices hub](best-practices.md) | Choose the Solution Guide or Implementation Guide framework and rubric for your content type. |
-| [Best Practices for Writing Solution Guides](README-best-practices.md) | Framework, checklists, and track-aware quality scoring for solution guides. |
-| [Best Practices for Writing Implementation Guides](README-best-practices-implementation.md) | Framework, checklists, and quality scoring for implementation guides. |
-| [Guide Reviews](reviews.md) | Scored reviews for published solution and implementation guides. |
-| [Guides catalog (RAG)](guides-catalog.md) | Machine-readable published/WIP inventory (`guides-catalog.json`) for downstream ingestion. |
+| [How to contribute](contributing.md) | Docs-as-code flow, PR steps, fork Pages preview, AI prompts. |
+| [Best Practices hub](best-practices.md) | Choose Solution vs Implementation framework and rubric. |
+| [Solution Guide best practices](README-best-practices.md) | Framework, checklists, and scoring for solution guides. |
+| [Implementation Guide best practices](README-best-practices-implementation.md) | Framework, checklists, and scoring for implementation guides. |
+| [I need help -- open an issue](https://github.com/ansible-tmm/solution-guides/issues/new) | Questions are welcome before a large draft. |
 
 ## License
 

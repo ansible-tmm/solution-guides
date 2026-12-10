@@ -197,6 +197,33 @@ details {
   padding: 0;
 }
 
+details.contribute-details {
+  border-radius: 999px;
+  border-color: #d2c7ea;
+  overflow: hidden;
+  background: #f5f0fc;
+  max-width: 52rem;
+}
+
+details.contribute-details[open] {
+  border-radius: 28px;
+}
+
+details.contribute-details summary {
+  background: #eee6fa;
+  font-size: 18px;
+  padding: 14px 22px;
+  border-radius: 999px;
+}
+
+details.contribute-details[open] summary {
+  border-radius: 28px 28px 0 0;
+}
+
+details.contribute-details > *:not(summary) {
+  padding-bottom: 16px;
+}
+
 details summary {
   font-family: 'Red Hat Display', sans-serif;
   font-weight: 500;
