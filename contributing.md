@@ -16,54 +16,54 @@ inline_edit: true
   </div>
 </div>
 
-<details class="contribute-details">
-  <summary>Why contribute this way? (optional background)</summary>
+<details class="contribute-details" markdown="1">
+<summary>Why contribute this way? (optional background)</summary>
 
-  | Old habit | This repo |
-  |-----------|-----------|
-  | Email a `.docx` or PDF | Edit markdown in GitHub; history and review stay with the content |
-  | One person holds the "latest" file | People from different companies work in parallel on branches |
-  | Preview is "trust me" | You publish a personal [GitHub Pages preview from your fork](#3-preview-on-your-github-pages-fork) |
-  | Tool lock-in | Framework files work with Cursor (now Grok Build), Claude Code, Codex, and plain GitHub |
+| Old habit | This repo |
+|-----------|-----------|
+| Email a `.docx` or PDF | Edit markdown in GitHub; history and review stay with the content |
+| One person holds the "latest" file | People from different companies work in parallel on branches |
+| Preview is "trust me" | You publish a personal [GitHub Pages preview from your fork](#3-preview-on-your-github-pages-fork) |
+| Tool lock-in | Framework files work with Cursor (now Grok Build), Claude Code, Codex, and plain GitHub |
 
-  **Advantages**
+**Advantages**
 
-  - **Shared source of truth** -- the live site is built from `main`. What you see in the catalog is what reviewers approved.
-  - **Company-agnostic** -- partners and Red Hat use the same pull request path. No special portal for attachments.
-  - **AI-friendly** -- best practices and catalog rules live in the repo. Point an AI client at this project and ask it to draft or fix a guide against the framework.
-  - **Reviewable** -- every change shows a diff. Discuss line by line instead of comparing two emailed documents.
-  - **Safe to experiment** -- forks and branches do not change production until a maintainer merges.
+- **Shared source of truth** -- the live site is built from `main`. What you see in the catalog is what reviewers approved.
+- **Company-agnostic** -- partners and Red Hat use the same pull request path. No special portal for attachments.
+- **AI-friendly** -- best practices and catalog rules live in the repo. Point an AI client at this project and ask it to draft or fix a guide against the framework.
+- **Reviewable** -- every change shows a diff. Discuss line by line instead of comparing two emailed documents.
+- **Safe to experiment** -- forks and branches do not change production until a maintainer merges.
 
 </details>
 
-<details class="contribute-details">
-  <summary>Source control in plain language (optional background)</summary>
+<details class="contribute-details" markdown="1">
+<summary>Source control in plain language (optional background)</summary>
 
-  You do not need to be a developer. These terms are enough to follow the steps below:
+You do not need to be a developer. These terms are enough to follow the steps below:
 
-  | Term | Meaning |
-  |------|---------|
-  | **Repository (repo)** | The project on GitHub that holds every guide and the site. |
-  | **Fork** | Your copy of the repo under your GitHub account. Safe sandbox. |
-  | **Branch** | A named line of work (for example `docs/fix-splunk-validation`). Keeps experiments off `main`. |
-  | **Commit** | A saved snapshot with a short message explaining why you changed something. |
-  | **Pull request (PR)** | A request to merge your branch into the shared `main` branch. Reviewers comment, you update, then someone merges. |
-  | **Merge** | Accepting the PR so the change becomes part of the official site. |
+| Term | Meaning |
+|------|---------|
+| **Repository (repo)** | The project on GitHub that holds every guide and the site. |
+| **Fork** | Your copy of the repo under your GitHub account. Safe sandbox. |
+| **Branch** | A named line of work (for example `docs/fix-splunk-validation`). Keeps experiments off `main`. |
+| **Commit** | A saved snapshot with a short message explaining why you changed something. |
+| **Pull request (PR)** | A request to merge your branch into the shared `main` branch. Reviewers comment, you update, then someone merges. |
+| **Merge** | Accepting the PR so the change becomes part of the official site. |
 
-  **Typical flow**
+**Typical flow**
 
-  ```mermaid
-  graph LR
-    fork[Fork the repo] --> branch[Create a branch]
-    branch --> edit[Edit markdown]
-    edit --> preview[Preview on your Pages]
-    preview --> pr[Open a pull request]
-    pr --> review[Review and revise]
-    review --> merge[Maintainer merges to main]
-    merge --> live[Live on ansible-tmm Pages]
-  ```
+```mermaid
+graph LR
+  fork[Fork the repo] --> branch[Create a branch]
+  branch --> edit[Edit markdown]
+  edit --> preview[Preview on your Pages]
+  preview --> pr[Open a pull request]
+  pr --> review[Review and revise]
+  review --> merge[Maintainer merges to main]
+  merge --> live[Live on ansible-tmm Pages]
+```
 
-  GitHub’s UI can create the fork, branch, and PR in the browser. You can also use `git` or an AI coding client that drives those steps for you.
+GitHub’s UI can create the fork, branch, and PR in the browser. You can also use `git` or an AI coding client that drives those steps for you.
 
 </details>
 
