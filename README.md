@@ -31,8 +31,11 @@ Solution guides for AI-driven automation with Ansible Automation Platform.
 
 ## Contributing
 
+Start here if you are new to GitHub or to this repo:
+
 | Resource | Description |
 |----------|-------------|
+| [How to contribute](contributing.md) | Pull requests, fork GitHub Pages preview, AI client prompts, and how this docs system works. |
 | [Best Practices hub](best-practices.md) | Choose the Solution Guide or Implementation Guide framework and rubric for your content type. |
 | [Best Practices for Writing Solution Guides](README-best-practices.md) | Framework, checklists, and track-aware quality scoring for solution guides. |
 | [Best Practices for Writing Implementation Guides](README-best-practices-implementation.md) | Framework, checklists, and quality scoring for implementation guides. |

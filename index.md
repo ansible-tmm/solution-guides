@@ -1204,7 +1204,7 @@ patternfly: true
 
     <div class="cards-contributing">
       <h2>Contributing</h2>
-      <p>Writing a new guide? Start with the <a href="{{ '/best-practices/' | relative_url }}">Best Practices hub</a>. Choose the Solution Guide or Implementation Guide framework, scoring rubric, and starter template for your content type.</p>
+      <p>Writing a new guide? Start with <a href="{{ '/contributing/' | relative_url }}">How to contribute</a> (pull requests, fork preview, AI prompts), then the <a href="{{ '/best-practices/' | relative_url }}">Best Practices hub</a> for the Solution Guide or Implementation Guide framework and rubric.</p>
     </div>
 
   </div>

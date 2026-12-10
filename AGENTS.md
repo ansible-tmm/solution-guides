@@ -31,3 +31,7 @@ Full rule: [.cursor/rules/red-hat-lightspeed-terminology.mdc](.cursor/rules/red-
 ## Guides catalog (RAG / published inventory)
 
 When adding, renaming, merging, or promoting a guide (WIP to published), update [`guides-catalog.json`](guides-catalog.json) (or regenerate with `python3 scripts/generate-guides-catalog.py --keep-owners`) and keep [`index.md`](index.md) card `data-tags` in sync. Downstream RAG ingests only `status == "published"`. See [guides-catalog.md](guides-catalog.md).
+
+## Contributing (human authors)
+
+Point new contributors at [contributing.md](contributing.md) for pull requests, fork GitHub Pages preview, and example AI-client prompts. Framework choice stays on [best-practices.md](best-practices.md).
