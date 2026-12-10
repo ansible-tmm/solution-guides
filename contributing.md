@@ -31,7 +31,9 @@ You do not need to invent a third guide type. If the work does not fit Solution 
 
 </section>
 
-<p class="guide-types-lead contribute-optional-lead">Optional background. Expand only if you want the why and the SCM vocabulary.</p>
+## Optional background
+
+<p class="contribute-optional-lead"><em>Skip this if you already know the flow. Expand a topic only when you want the why or the SCM vocabulary.</em></p>
 
 <details class="contribute-details" markdown="1">
 <summary>Why contribute this way?</summary>
@@ -41,13 +43,9 @@ You do not need to invent a third guide type. If the work does not fit Solution 
 | Email a `.docx` or PDF | Edit markdown in GitHub; history and review stay with the content |
 | One person holds the "latest" file | People from different companies work in parallel on branches |
 | Preview is "trust me" | You publish a personal [GitHub Pages preview from your fork](#3-preview-on-your-github-pages-fork) |
-| Tool lock-in | Framework files work with Cursor (now Grok Build), Claude Code, Codex, and plain GitHub |
+| Tool lock-in | Framework files work with Cursor / Grok Build, Claude Code, Codex, or plain GitHub |
 
-**Advantages**
-
-- **Shared source of truth:** the live site is built from `main`. What you see in the catalog is what reviewers approved.
-- **Company-agnostic:** partners and Red Hat use the same pull request path.
-- **Safe to experiment:** forks and branches do not change production until a maintainer merges.
+The live catalog is built from `main`, so partners and Red Hat share one review path, and forks stay off production until a maintainer merges.
 
 </details>
 
@@ -82,9 +80,11 @@ GitHub’s UI can create the fork, branch, and PR in the browser. You can also u
 
 </details>
 
-## Use AI clients (Cursor / Grok Build, Claude Code, Codex, and others)
+<section class="contribute-primary" markdown="1">
 
-This framework is **tool-agnostic**. **Cursor** (the desktop app is also branded **Grok Build**), **Claude Code**, **Codex**, and similar agents all work if they can read the repo. Point the agent at this project and paste a prompt that names the framework files.
+## Use AI clients
+
+This framework is **tool-agnostic**. **Cursor / Grok Build**, **Claude Code**, **Codex**, and similar agents all work if they can read the repo. Point the agent at this project and paste a prompt that names the framework files.
 
 **What to load into context**
 
@@ -123,6 +123,8 @@ Compare my draft to README-AIOps-ServiceNow.md and make the Overview use-case ta
 - Ask the agent to **follow repo rules** (no em dashes; short blockquote labels; Automation orchestrator spelling; Lightspeed terminology).
 - Prefer **small PRs** (one guide or one focused fix) over giant dumps.
 - Always [preview on your fork Pages](#3-preview-on-your-github-pages-fork) before you request review.
+
+</section>
 
 ## 1. Fork and create a branch
 
