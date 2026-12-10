@@ -318,9 +318,10 @@ details.contribute-details pre.mermaid {
 }
 
 .contribute-optional-lead {
-  margin-top: 1.75rem;
-  margin-bottom: 0.75rem;
+  margin: 0.25rem 0 1rem;
+  max-width: 52rem;
   font-size: 15px;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
@@ -334,9 +335,15 @@ details.contribute-details pre.mermaid {
   border-radius: 10px;
 }
 
-.contribute-primary > h2:first-child {
+.contribute-primary > h2:first-child,
+.contribute-primary > h3:first-child {
   margin-top: 0;
   padding-top: 0;
+}
+
+.contribute-primary pre,
+.contribute-primary .highlighter-rouge {
+  margin-bottom: 1rem;
 }
 
 .contribute-primary > ol {
