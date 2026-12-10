@@ -26,9 +26,9 @@
 
 When Ansible Automation Platform becomes mission-critical infrastructure -- orchestrating network changes, managing security compliance, or coordinating multi-cloud deployments -- downtime is not an option. A database failure, datacenter outage, or unplanned maintenance window can halt automation across the enterprise, blocking change tickets, delaying deployments, and leaving teams unable to respond to incidents.
 
-This guide demonstrates how to deploy Red Hat Ansible Automation Platform 2.6 or later with a **multi-datacenter Active-Passive disaster recovery architecture** using EDB Postgres Advanced Server and EDB Failover Manager (EFM). The result is a resilient automation platform capable of surviving datacenter failures with **Recovery Time Objective (RTO) under 5 minutes** and **Recovery Point Objective (RPO) under 5 seconds** -- ensuring automation continuity for mission-critical operations.
+This guide demonstrates how to deploy Red Hat Ansible Automation Platform 2.6 with a **multi-datacenter Active-Passive disaster recovery architecture** using EDB Postgres Advanced Server and EDB Failover Manager (EFM). The result is a resilient automation platform capable of surviving datacenter failures with **Recovery Time Objective (RTO) under 5 minutes** and **Recovery Point Objective (RPO) under 5 seconds** -- ensuring automation continuity for mission-critical operations.
 
-**Implementation approach:** This solution leverages Red Hat's AAP Container Enterprise Topology (2.6 or later) deployed via a **single unified installation** across both datacenters, with DC2 AAP services intentionally stopped post-installation to maintain the Active-Passive configuration. The database layer is **fully supported by EDB**, while each datacenter's AAP platform is based on Red Hat's tested container enterprise topology (with two dedicated execution nodes per datacenter and no hop nodes).
+**Implementation approach:** This solution leverages Red Hat's AAP 2.6 Container Enterprise Topology deployed via a **single unified installation** across both datacenters, with DC2 AAP services intentionally stopped post-installation to maintain the Active-Passive configuration. The database layer is **fully supported by EDB**, while each datacenter's AAP platform is based on Red Hat's tested container enterprise topology (with two dedicated execution nodes per datacenter and no hop nodes).
 
 **Business value:** Guaranteed automation availability for mission-critical workflows. Reduced risk of extended outages blocking change management, compliance enforcement, or incident response. Automated failover eliminates manual intervention during datacenter failures, reducing downtime from hours (manual DR procedures) to minutes (automated database promotion and AAP activation).
 
@@ -399,7 +399,7 @@ WAN Connectivity:
 
 > **Why not pgBouncer for connection pooling?**
 >
-> AAP has specific connection pooling requirements that make direct connections to the PostgreSQL primary the recommended approach. pgBouncer's transaction-level pooling can interfere with AAP's connection state management, particularly for long-running automation jobs and EDA rulebook activations. Direct connections through `pg-rw.example.com` to the EFM-managed VIP ensure full connection lifecycle control while maintaining automatic failover capability.
+> AAP 2.6 has specific connection pooling requirements that make direct connections to the PostgreSQL primary the recommended approach. pgBouncer's transaction-level pooling can interfere with AAP's connection state management, particularly for long-running automation jobs and EDA rulebook activations. Direct connections through `pg-rw.example.com` to the EFM-managed VIP ensure full connection lifecycle control while maintaining automatic failover capability.
 
 </details>
 
@@ -573,19 +573,11 @@ host    awx                     aap_controller  10.2.1.0/24             scram-sh
 host    automationhub           aap_hub         10.2.1.0/24             scram-sha-256
 host    automationedacontroller aap_eda         10.2.1.0/24             scram-sha-256
 host    automationgateway       aap_gateway     10.2.1.0/24             scram-sha-256
-
-# AAP 2.7 and later: EDA event stream user (created by the installer)
-host    automationedacontroller eda_event_stream 10.1.1.0/24            scram-sha-256
-host    automationedacontroller eda_event_stream 10.2.1.0/24            scram-sha-256
 ```
 
 > **Why allow the DC2 AAP subnet on the DC1 primary?**
 >
 > AAP is installed once across all 20 AAP nodes, and every node connects through `pg-rw.example.com`. During installation and upgrades, DC2 AAP nodes connect to the DC1 primary. Use the same `pg_hba.conf` entries on every PostgreSQL node so the rules are already correct on whichever node becomes primary.
-
-> **Note:** AAP 2.7 adds database users for EDA.
->
-> When it has the admin credentials, the installer creates `eda_event_stream` and, only if you set `eda_event_persistence_deploy_db=true`, a separate `eda_event_persistence` database and user. The event stream user connects to the EDA database, so it needs its own `pg_hba.conf` entries (added above). AAP 2.6 does not create it, and the extra entries are harmless there. If you enable event persistence, add matching entries for the `eda_event_persistence` database.
 
 #### Step 3: Initialize AAP databases
 
@@ -747,14 +739,13 @@ barman-cloud-wal-archive --cloud-provider aws-s3 \
 # Extract into a version-independent directory (drops the versioned top-level folder)
 sudo mkdir -p /opt/aap
 sudo chown "$(id -un):" /opt/aap
-# The tarball name includes the AAP version you downloaded
-tar -xzf ansible-automation-platform-containerized-setup-<version>.tar.gz -C /opt/aap --strip-components=1
+tar -xzf ansible-automation-platform-containerized-setup-2.6-1.tar.gz -C /opt/aap --strip-components=1
 cd /opt/aap
 ```
 
 > **Tip:** `/opt/aap` is only an example path.
 >
-> This guide uses `/opt/aap` for the extracted installer directory, which holds `inventory` and `aap-dc-state.yml`. If you extract elsewhere or keep the default versioned folder name (for example `ansible-automation-platform-containerized-setup-<version>`), substitute your path wherever this guide shows `/opt/aap`.
+> This guide uses `/opt/aap` for the extracted installer directory, which holds `inventory` and `aap-dc-state.yml`. If you extract elsewhere or keep the default versioned folder name (for example `ansible-automation-platform-containerized-setup-2.6-1`), substitute your path wherever this guide shows `/opt/aap`.
 
 #### Step 9: Create unified inventory file
 
@@ -763,7 +754,7 @@ This single inventory drives both the containerized installer and the datacenter
 **/opt/aap/inventory:**
 
 ```ini
-# Red Hat Ansible Automation Platform (2.6 or later) - Container Enterprise Topology
+# Red Hat Ansible Automation Platform 2.6 - Container Enterprise Topology
 # Multi-Datacenter Active/Passive Configuration
 # Used by the containerized installer AND by aap-dc-state.yml
 
@@ -859,11 +850,6 @@ postgresql_admin_password='<set your own>'
 registry_username='<your RHN username>'
 registry_password='<your RHN password>'
 
-# AAP 2.7 and later install the Automation Metrics Service whenever a controller
-# exists. This guide skips it; AAP 2.6 ignores the variable. To deploy it instead,
-# see "Optional: Automation Metrics Service (2.7 and later)" below.
-automationmetrics_skip_install=true
-
 # Redis Configuration (cluster across all [redis] hosts)
 redis_mode='cluster'
 
@@ -925,26 +911,6 @@ hub_shared_data_path='nfs.example.com:/exports/hub'
 >
 > The installer enables lingering for the install user on every node it manages, so user services survive logout. You only need to check it (`loginctl show-user <install_user> | grep Linger`) if the datacenter state playbook reports `Failed to connect to bus`, which non-interactive SSH sessions hit when lingering is off. The playbook sets `XDG_RUNTIME_DIR` for `systemctl --user` itself.
 
-#### Optional: Automation Metrics Service (2.7 and later)
-
-AAP 2.7 installs the Automation Metrics Service whenever the inventory has a controller, and its preflight check fails unless you either configure the service or skip it. This guide skips it with `automationmetrics_skip_install=true`. AAP 2.6 ignores that variable, so the same inventory works on both versions. Skipping means you do not get the service's analytics and reporting.
-
-To deploy it instead, add these to the Step 9 inventory and the database setup:
-
-| What | Setting |
-|------|---------|
-| Hosts | Dedicated `[automationmetrics]` hosts, also listed in `dc1` and `dc2`. One per datacenter is the minimum. Two per datacenter is supported: scheduled tasks take PostgreSQL advisory locks, so a second node skips a task that is already running. |
-| Metrics database | `automationmetrics_pg_host='pg-rw.example.com'` and `automationmetrics_pg_password`. With admin credentials set, the installer creates the `metrics_service` database and user, so the cluster holds five databases instead of four. |
-| Controller read access | `automationmetrics_controller_read_pg_host='pg-rw.example.com'` and `automationmetrics_controller_read_pg_password`. The installer creates a read-only user (`ms_awx_readonly`) with `SELECT` on the controller database. |
-| `pg_hba.conf` | Allow `metrics_service` on the `metrics_service` database and `ms_awx_readonly` on `awx`, from the metrics hosts in both datacenters. |
-| Firewall | Gateway nodes to metrics hosts on 8450/tcp (HTTPS) and 8087/tcp (HTTP). |
-
-The datacenter state playbook needs no change. It discovers `automation-metrics-web`, `automation-metrics-tasks`, and `automation-metrics-scheduler` on each host, and the standby datacenter's metrics hosts are stopped like every other service. The metrics service does not use Redis.
-
-> **Warning:** The metrics service path is untested here.
->
-> These settings come from the 2.7 installer's documentation and source. The test environments for this guide skip the service. Pointing the read host at `pg-rw` keeps it correct after failover; a datacenter-local replica would reduce load on the primary but would need repointing on every failover.
-
 #### Step 10: Install AAP across both datacenters (single run)
 
 Before you install, confirm that `pg-rw.example.com` resolves to the DC1 database VIP (`10.1.2.100`) from every AAP node.
@@ -966,7 +932,7 @@ The installer enables and starts every AAP service on all 20 AAP nodes, all conn
 
 One playbook starts or stops every AAP service in one datacenter. The `dc1` and `dc2` groups from Step 9 decide which nodes it acts on. On each node it asks systemd which AAP units the containerized installer created (`automation-*`, `receptor`, `redis-*`) and manages exactly those, so it stays correct across AAP releases and worker-count changes.
 
-For reference, these are the units the 2.6 containerized installer creates on each node type (2.7 differs; see the note below the table):
+For reference, these are the units the 2.6 containerized installer creates on each node type:
 
 | Node is in group | Units managed |
 |------------------|---------------|
@@ -978,9 +944,9 @@ For reference, these are the units the 2.6 containerized installer creates on ea
 | `redis` | `redis-tcp` |
 | `automationcontroller` or `automationhub` | `redis-unix` (also on EDA when there is a single EDA node) |
 
-> **Note:** Unit names vary between AAP releases.
+> **Note:** Unit names can vary between installer releases and settings.
 >
-> For example, `automation-eda-scheduler` exists in 2.5 and 2.6 but not in 2.7. Because the playbook discovers units on each host instead of using a fixed list, you do not need to edit it when you upgrade or change `hub_workers`, `eda_workers`, or `eda_activation_workers`.
+> For example, not every installer build creates `automation-eda-scheduler`, and the numbered worker units follow `hub_workers`, `eda_workers`, and `eda_activation_workers`. Because the playbook discovers units on each host instead of using a fixed list, you do not need to edit it when the unit set changes.
 
 When starting, Redis units start first. When stopping, they stop last, and the playbook then clears any `failed` state that container units report after a normal stop. When starting, the playbook waits until the platform gateway and automation controller APIs answer on every gateway node in that datacenter.
 
@@ -1876,7 +1842,7 @@ curl -k https://aap.example.com/api/controller/v2/ping/
 
 | Maturity | Description | What to Build |
 |----------|-------------|---------------|
-| **Crawl** | Single-datacenter AAP with local HA via EFM; manual failover procedures documented and tested quarterly | Deploy the AAP Container Enterprise Topology with 3-node PostgreSQL cluster and EFM in one datacenter; document manual backup/restore procedures; test restore from Barman quarterly |
+| **Crawl** | Single-datacenter AAP with local HA via EFM; manual failover procedures documented and tested quarterly | Deploy AAP 2.6 Container Enterprise Topology with 3-node PostgreSQL cluster and EFM in one datacenter; document manual backup/restore procedures; test restore from Barman quarterly |
 | **Walk** | Multi-datacenter with manual failover procedures; cross-DC replication active; DR drills every 6 months | Deploy this full architecture; disable `auto.failover` in EFM; execute manual failover procedure during scheduled maintenance windows; measure and document actual RTO/RPO |
 | **Run** | Automated failover with < 5-minute RTO; EFM orchestrates database promotion and AAP activation; continuous monitoring with alerting on replication lag and cluster health | Enable `auto.failover=true` in EFM; deploy Prometheus/Grafana with alert rules; integrate post-promotion script with ITSM/Slack for automated incident creation; quarterly DR drills with business stakeholders observing |
 
@@ -1897,7 +1863,7 @@ By implementing this multi-datacenter Active-Passive DR architecture, you have d
 
 - **28 VMs total** (14 per datacenter)
 - **74 vCPU, 296GB RAM per datacenter**
-- **Conforms to the Red Hat AAP Container Enterprise Topology (2.6 or later)** for single-datacenter design
+- **Conforms to Red Hat AAP 2.6 Container Enterprise Topology** for single-datacenter design
 - **Extends with multi-datacenter Active-Passive DR** for mission-critical use cases
 
 ---
