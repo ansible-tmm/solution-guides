@@ -19,19 +19,19 @@ inline_edit: true
 
 ## How this documentation system works
 
-Reference -- read once, then follow the numbered steps.
+Reference. Read once, then follow the numbered steps.
 
-1. **Two guide types** -- [Solution Guides]({{ '/guide-types/' | relative_url }}#solution-guides) (AAP + partner / outcome) and [Implementation Guides]({{ '/guide-types/' | relative_url }}#implementation-guides) (platform deploy, tune, day-2). Pick the type first on the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
-2. **Catalog** -- cards on the [home page]({{ '/' | relative_url }}) are the human browse UI. [`guides-catalog.json`]({{ '/guides-catalog/' | relative_url }}) is the machine list for RAG and automation (`published` vs `wip`).
-3. **WIP vs published** -- Work in Progress guides can land early with an orange label. Published guides are what downstream tools should ingest.
-4. **Pull requests** -- all content changes land through a PR into `ansible-tmm/solution-guides`. Maintainers review structure, links, and validation depth before merge.
-5. **GitHub Pages** -- the official site is [ansible-tmm.github.io/solution-guides](https://ansible-tmm.github.io/solution-guides/). Your fork can run the same Jekyll workflow so you see a full prototype before asking for merge. See [step 3](#3-preview-on-your-github-pages-fork).
+1. **Two guide types:** [Solution Guides]({{ '/guide-types/' | relative_url }}#solution-guides) (AAP + partner / outcome) and [Implementation Guides]({{ '/guide-types/' | relative_url }}#implementation-guides) (platform deploy, tune, day-2). Pick the type first on the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
+2. **Catalog:** cards on the [home page]({{ '/' | relative_url }}) are the human browse UI. [`guides-catalog.json`]({{ '/guides-catalog/' | relative_url }}) is the machine list for RAG and automation (`published` vs `wip`).
+3. **WIP vs published:** Work in Progress guides can land early with an orange label. Published guides are what downstream tools should ingest.
+4. **Pull requests:** all content changes land through a PR into `ansible-tmm/solution-guides`. Maintainers review structure, links, and validation depth before merge.
+5. **GitHub Pages:** the official site is [ansible-tmm.github.io/solution-guides](https://ansible-tmm.github.io/solution-guides/). Your fork can run the same Jekyll workflow so you see a full prototype before asking for merge. See [step 3](#3-preview-on-your-github-pages-fork).
 
 You do not need to invent a third guide type. If the work does not fit Solution or Implementation, talk to a maintainer before scaffolding.
 
 </section>
 
-<p class="guide-types-lead contribute-optional-lead">Optional background -- expand only if you want the why and the SCM vocabulary.</p>
+<p class="guide-types-lead contribute-optional-lead">Optional background. Expand only if you want the why and the SCM vocabulary.</p>
 
 <details class="contribute-details" markdown="1">
 <summary>Why contribute this way?</summary>
@@ -45,9 +45,9 @@ You do not need to invent a third guide type. If the work does not fit Solution 
 
 **Advantages**
 
-- **Shared source of truth** -- the live site is built from `main`. What you see in the catalog is what reviewers approved.
-- **Company-agnostic** -- partners and Red Hat use the same pull request path.
-- **Safe to experiment** -- forks and branches do not change production until a maintainer merges.
+- **Shared source of truth:** the live site is built from `main`. What you see in the catalog is what reviewers approved.
+- **Company-agnostic:** partners and Red Hat use the same pull request path.
+- **Safe to experiment:** forks and branches do not change production until a maintainer merges.
 
 </details>
 
@@ -88,10 +88,10 @@ This framework is **tool-agnostic**. **Cursor** (the desktop app is also branded
 
 **What to load into context**
 
-- [Best Practices hub]({{ '/best-practices/' | relative_url }}) -- which rubric to use
+- [Best Practices hub]({{ '/best-practices/' | relative_url }}): which rubric to use
 - [Solution Guide framework]({{ '/README-best-practices' | relative_url }}) or [Implementation Guide framework]({{ '/README-best-practices-implementation' | relative_url }})
-- [Guide types]({{ '/guide-types/' | relative_url }}) -- Solution vs Implementation
-- [Guides catalog]({{ '/guides-catalog/' | relative_url }}) -- when you add or promote a guide
+- [Guide types]({{ '/guide-types/' | relative_url }}): Solution vs Implementation
+- [Guides catalog]({{ '/guides-catalog/' | relative_url }}): when you add or promote a guide
 - An existing guide that looks like yours (copy structure, not marketing fluff)
 
 ### Example prompts
@@ -167,11 +167,11 @@ When a maintainer merges, GitHub Pages on `ansible-tmm` redeploys and the guide 
 
 ## 5. Before you click Create pull request
 
-Concentrate on these three. Full writing and scoring rules live on the framework pages -- do not treat this list as the whole rubric.
+Concentrate on these three. Full writing and scoring rules live on the framework pages. Do not treat this list as the whole rubric.
 
-1. **Right type and card** -- Solution vs Implementation badge matches the catalog card (`wip` or `published` as appropriate). See [guide types]({{ '/guide-types/' | relative_url }}) and [guides catalog]({{ '/guides-catalog/' | relative_url }}).
-2. **Framework depth** -- Validation with expected output; Solution Guides include Maturity Path; Implementation Guides include Day-2 / Next Steps. See the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
-3. **Preview URL in the PR** -- You built the site on [your fork Pages](#3-preview-on-your-github-pages-fork) and linked that URL in the PR description.
+1. **Right type and card:** Solution vs Implementation badge matches the catalog card (`wip` or `published` as appropriate). See [guide types]({{ '/guide-types/' | relative_url }}) and [guides catalog]({{ '/guides-catalog/' | relative_url }}).
+2. **Framework depth:** Validation with expected output; Solution Guides include Maturity Path; Implementation Guides include Day-2 / Next Steps. See the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
+3. **Preview URL in the PR:** You built the site on [your fork Pages](#3-preview-on-your-github-pages-fork) and linked that URL in the PR description.
 
 ## Where to go next
 
@@ -179,4 +179,4 @@ Concentrate on these three. Full writing and scoring rules live on the framework
 |----------|------------|
 | [Best Practices hub]({{ '/best-practices/' | relative_url }}) | Choose Solution vs Implementation and open the rubric |
 | [Guide types]({{ '/guide-types/' | relative_url }}) | Explain the two types to stakeholders |
-| [I need help -- open an issue](https://github.com/ansible-tmm/solution-guides/issues/new) | Questions are welcome before you invest in a large draft |
+| [I need help: open an issue](https://github.com/ansible-tmm/solution-guides/issues/new) | Questions are welcome before you invest in a large draft |
