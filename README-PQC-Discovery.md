@@ -3,6 +3,8 @@ title: Change host cryptography from one policy, then prove it
 tags: [ansible, pqc, cryptography, crypto-agility, security, rhel, solution-guide]
 ---
 
+{% raw %}
+
 <div class="guide-header">
 
 <h1>Change host cryptography from one policy, then prove it</h1>
@@ -95,21 +97,27 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 ### Featured Ansible Content Collections
 
-`pqc.ansible` is not published on Automation Hub. Install it from Git. `galaxy.yml` on `main` declares five dependencies, and installing the collection installs those too.
+`pqc.ansible` is not published on Automation Hub. Install it from Git. `galaxy.yml` on `main` declares no dependencies. Installing the collection does not install another collection. `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` use `ansible.builtin` and this collection.
+
+`ee/requirements.yml` is the execution environment for discovery, the verdict, and the crypto-policy change.
 
 | Collection | Type | When this guide needs it |
 |-----------|------|--------------------------|
 | [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change |
-| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld`. `galaxy.yml` requires it even when `pqc_report_host` is empty |
-| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Declared in `galaxy.yml`. Keep `pqc_collect_nginx_certs` false. System certificates are read with OpenSSL |
-| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Declared for the Windows read-only role. `playbooks/discover_and_qualify.yml` does not call that role. The execution environment installs `pywinrm` for it |
-| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Declared for Vault roles. This guide does not run those roles. The execution environment installs `hvac` for them |
-| [hashicorp.vault](https://console.redhat.com/ansible/automation-hub/collections/published/hashicorp/vault/details) | Certified | Certified Vault collection on Automation Hub. `galaxy.yml` declares `community.hashi_vault` instead. This guide does not run the Vault roles |
-| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Declared for the Vault install path. This guide does not run that path |
+| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld`. Remove this row when `pqc_report_host` is empty |
+
+`ee/requirements-optional.yml` is a catalog. Copy one row into `ee/requirements.yml` for the feature you turn on. Copying the whole file installs every row. This guide leaves those features off.
+
+| Collection | Type | When this guide needs it |
+|-----------|------|--------------------------|
+| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Copy this row only when `pqc_collect_nginx_certs` is true. Leave that variable false. System certificates are read with OpenSSL |
+| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Copy this row for the Windows read-only role, and install `pywinrm`. `playbooks/discover_and_qualify.yml` does not call that role |
+| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Copy this row for Vault roles, and install `hvac`. This guide does not run those roles |
+| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Copy this row for the Vault install path. This guide does not run that path |
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
 
-Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. `main` has the crypto-policy behavior this guide describes. In `ee/requirements.yml`, set the `pqc.ansible` `source` to `https://github.com/ansible-tmm/pqc.ansible.git` and leave `version` at `main`. There is no `ee/requirements-optional.yml`.
+Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. On `main`, that requirements file already sets the `pqc.ansible` source to `https://github.com/ansible-tmm/pqc.ansible.git` and leaves `version` at `main`. Keep both. `ansible.posix` is included for the report host. Remove that row when `pqc_report_host` stays empty.
 
 ```yaml
 ---
@@ -118,11 +126,8 @@ collections:
     source: https://github.com/ansible-tmm/pqc.ansible.git
     type: git
     version: main
-  - name: community.crypto
   - name: ansible.posix
-  - name: community.general
-  - name: community.hashi_vault
-  - name: ansible.windows
+    version: ">=1.5.0"
 ```
 
 ```bash
@@ -215,7 +220,7 @@ In automation controller, add a project.
 
 Sync the project and confirm `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` are in the project. `playbooks/pqc_pipeline.yml` is not part of this collection. Do not point a job template at it.
 
-Point each job template at `pqc-ansible-ee:latest` from Prerequisites. A project sync does not install those collections into the default execution environment. The project branch is `main`. In `ee/requirements.yml`, set the `pqc.ansible` source to `https://github.com/ansible-tmm/pqc.ansible.git` and leave `version` at `main`.
+Point each job template at `pqc-ansible-ee:latest` from Prerequisites. A project sync does not install those collections into the default execution environment.
 
 ### Step 2: Run discovery
 
@@ -244,7 +249,7 @@ pqc_profiles: nist-ir-8547,nist-ir-8547-high-impact,cnsa-2.0,bsi-tr-02102-1,eu-p
 pqc_collect_nginx_certs: false
 ```
 
-Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset. `pqc_collect_nginx_certs: false` is the role default. The execution environment already includes `community.crypto`. Set the variable to `true` only when nginx certificates should appear in the CBOM.
+Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset. `pqc_collect_nginx_certs: false` is the role default. Leave it false. System certificates are read with OpenSSL. Set it to true only when nginx certificates should appear in the CBOM, and copy the `community.crypto` row from `ee/requirements-optional.yml` into `ee/requirements.yml` before you rebuild the execution environment.
 
 A host is judged only against profiles whose groups contain it. Any other profile returns `not_applicable`.
 
@@ -458,3 +463,5 @@ Run Crawl on a non-production inventory and read the verdicts before you share t
 
 - [Try Ansible Automation Platform](https://www.redhat.com/en/technologies/management/ansible)
 - [Ansible self-paced labs](https://www.redhat.com/en/interactive-labs/ansible)
+
+{% endraw %}
