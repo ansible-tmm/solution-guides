@@ -198,30 +198,164 @@ details {
 }
 
 details.contribute-details {
-  border-radius: 999px;
-  border-color: #d2c7ea;
+  border-radius: 12px;
+  border: 1px solid #d2c7ea;
   overflow: hidden;
-  background: #f5f0fc;
+  background: #fff;
   max-width: 52rem;
 }
 
-details.contribute-details[open] {
-  border-radius: 28px;
+// Closed: quiet white card (not a solid purple bar). Open: lavender on summary only.
+details.contribute-details summary {
+  background: #fff;
+  font-size: 17px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  color: var(--text-primary);
 }
 
-details.contribute-details summary {
-  background: #eee6fa;
-  font-size: 18px;
-  padding: 14px 22px;
-  border-radius: 999px;
+details.contribute-details summary:hover {
+  background: #faf8fd;
 }
 
 details.contribute-details[open] summary {
-  border-radius: 28px 28px 0 0;
+  background: #f5f0fc;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 1px solid #e4dcf3;
+}
+
+// Pad the open card body. Summary full-bleeds with negative margin so the
+// header strip stays edge-to-edge while tables get real outer gap (padding on
+// <table> does not create space outside the rounded border -- that caused the
+// header curve to sit flush under the summary).
+details.contribute-details[open] {
+  padding: 0 22px 20px;
+}
+
+details.contribute-details[open] > summary {
+  margin: 0 -22px 18px;
+  // Keep summary padding aligned with the body gutter.
+  padding-left: 22px;
+  padding-right: 22px;
 }
 
 details.contribute-details > *:not(summary) {
-  padding-bottom: 16px;
+  padding: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+details.contribute-details > ul {
+  padding-left: 1.5rem;
+  list-style-position: outside;
+  margin-bottom: 0.5rem;
+}
+
+details.contribute-details > p,
+details.contribute-details > h1,
+details.contribute-details > h2,
+details.contribute-details > h3,
+details.contribute-details > h4 {
+  margin-top: 0;
+}
+
+details.contribute-details table {
+  width: 100%;
+  margin: 0 0 1rem;
+  box-shadow: none;
+  // Square the top so the header does not show a tight inner curve against the card.
+  border-radius: 6px;
+}
+
+// Soft header so the comparison table matches the lavender card, not admin chrome.
+details.contribute-details thead th {
+  background-color: #ebe4f7;
+  color: #3b2a66;
+  border-bottom-color: #d2c7ea;
+}
+
+details.contribute-details thead th:first-child {
+  border-top-left-radius: 6px;
+}
+
+details.contribute-details thead th:last-child {
+  border-top-right-radius: 6px;
+}
+
+[data-theme="dark"] details.contribute-details {
+  background: var(--bg-surface);
+  border-color: #4a3f66;
+}
+
+[data-theme="dark"] details.contribute-details summary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] details.contribute-details summary:hover {
+  background: var(--bg-surface-alt);
+}
+
+[data-theme="dark"] details.contribute-details[open] summary {
+  background: #2a2438;
+  border-bottom-color: #4a3f66;
+}
+
+[data-theme="dark"] details.contribute-details thead th {
+  background-color: #3a3150;
+  color: #e4dcf3;
+  border-bottom-color: #4a3f66;
+}
+
+details.contribute-details .mermaid,
+details.contribute-details pre.mermaid {
+  margin: 0.5rem 0 1rem;
+}
+
+.edit-link-wrap--quiet {
+  text-align: right;
+  margin: 0 0 1.5rem;
+}
+
+.contribute-optional-lead {
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.contribute-primary {
+  margin: 0 0 1.5rem;
+  padding: 20px 22px 18px;
+  max-width: 52rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent-purple);
+  border-radius: 10px;
+}
+
+.contribute-primary > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.contribute-primary > ol {
+  margin-bottom: 0.75rem;
+  padding-left: 1.4rem;
+}
+
+.contribute-primary > ol > li {
+  margin-bottom: 0.65rem;
+  padding-left: 0.25rem;
+}
+
+.contribute-primary > ol > li::marker {
+  font-weight: 700;
+  color: var(--accent-purple);
+}
+
+.contribute-primary > p:last-child {
+  margin-bottom: 0;
 }
 
 details summary {

@@ -5,19 +5,36 @@ permalink: /contributing/
 inline_edit: true
 ---
 
-<div class="hub-intro-row">
-  <p class="guide-types-lead"><strong>Docs as code.</strong> These guides live as markdown in GitHub, the same way software does. You propose a change, preview it on a site built from your fork, and maintainers merge it into the live catalog. No emailed Word files.</p>
-  <div class="edit-link-wrap edit-link-wrap--catalog">
-    <a href="https://github.com/ansible-tmm/solution-guides/edit/main/{{ page.path }}"
-       target="_blank" class="edit-link">
-      <i class="fas fa-pencil-alt" aria-hidden="true"></i>
-      Edit on GitHub
-    </a>
-  </div>
+<p class="guide-types-lead"><strong>Docs as code.</strong> These guides live as markdown in GitHub, the same way software does. You propose a change, preview it on a site built from your fork, and maintainers merge it into the live catalog. No emailed Word files.</p>
+
+<div class="edit-link-wrap edit-link-wrap--quiet">
+  <a href="https://github.com/ansible-tmm/solution-guides/edit/main/{{ page.path }}"
+     target="_blank" class="edit-link">
+    <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+    Edit on GitHub
+  </a>
 </div>
 
+<section class="contribute-primary" markdown="1">
+
+## How this documentation system works
+
+Reference -- read once, then follow the numbered steps.
+
+1. **Two guide types** -- [Solution Guides]({{ '/guide-types/' | relative_url }}#solution-guides) (AAP + partner / outcome) and [Implementation Guides]({{ '/guide-types/' | relative_url }}#implementation-guides) (platform deploy, tune, day-2). Pick the type first on the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
+2. **Catalog** -- cards on the [home page]({{ '/' | relative_url }}) are the human browse UI. [`guides-catalog.json`]({{ '/guides-catalog/' | relative_url }}) is the machine list for RAG and automation (`published` vs `wip`).
+3. **WIP vs published** -- Work in Progress guides can land early with an orange label. Published guides are what downstream tools should ingest.
+4. **Pull requests** -- all content changes land through a PR into `ansible-tmm/solution-guides`. Maintainers review structure, links, and validation depth before merge.
+5. **GitHub Pages** -- the official site is [ansible-tmm.github.io/solution-guides](https://ansible-tmm.github.io/solution-guides/). Your fork can run the same Jekyll workflow so you see a full prototype before asking for merge. See [step 3](#3-preview-on-your-github-pages-fork).
+
+You do not need to invent a third guide type. If the work does not fit Solution or Implementation, talk to a maintainer before scaffolding.
+
+</section>
+
+<p class="guide-types-lead contribute-optional-lead">Optional background -- expand only if you want the why and the SCM vocabulary.</p>
+
 <details class="contribute-details" markdown="1">
-<summary>Why contribute this way? (optional background)</summary>
+<summary>Why contribute this way?</summary>
 
 | Old habit | This repo |
 |-----------|-----------|
@@ -29,15 +46,13 @@ inline_edit: true
 **Advantages**
 
 - **Shared source of truth** -- the live site is built from `main`. What you see in the catalog is what reviewers approved.
-- **Company-agnostic** -- partners and Red Hat use the same pull request path. No special portal for attachments.
-- **AI-friendly** -- best practices and catalog rules live in the repo. Point an AI client at this project and ask it to draft or fix a guide against the framework.
-- **Reviewable** -- every change shows a diff. Discuss line by line instead of comparing two emailed documents.
+- **Company-agnostic** -- partners and Red Hat use the same pull request path.
 - **Safe to experiment** -- forks and branches do not change production until a maintainer merges.
 
 </details>
 
 <details class="contribute-details" markdown="1">
-<summary>Source control in plain language (optional background)</summary>
+<summary>Source control in plain language</summary>
 
 You do not need to be a developer. These terms are enough to follow the steps below:
 
@@ -66,18 +81,6 @@ graph LR
 GitHub’s UI can create the fork, branch, and PR in the browser. You can also use `git` or an AI coding client that drives those steps for you.
 
 </details>
-
-## How this documentation system works
-
-Reference -- read once, then follow the numbered steps.
-
-1. **Two guide types** -- [Solution Guides]({{ '/guide-types/' | relative_url }}#solution-guides) (AAP + partner / outcome) and [Implementation Guides]({{ '/guide-types/' | relative_url }}#implementation-guides) (platform deploy, tune, day-2). Pick the type first on the [Best Practices hub]({{ '/best-practices/' | relative_url }}).
-2. **Catalog** -- cards on the [home page]({{ '/' | relative_url }}) are the human browse UI. [`guides-catalog.json`]({{ '/guides-catalog/' | relative_url }}) is the machine list for RAG and automation (`published` vs `wip`).
-3. **WIP vs published** -- Work in Progress guides can land early with an orange label. Published guides are what downstream tools should ingest.
-4. **Pull requests** -- all content changes land through a PR into `ansible-tmm/solution-guides`. Maintainers review structure, links, and validation depth before merge.
-5. **GitHub Pages** -- the official site is [ansible-tmm.github.io/solution-guides](https://ansible-tmm.github.io/solution-guides/). Your fork can run the same Jekyll workflow so you see a full prototype before asking for merge. See [step 3](#3-preview-on-your-github-pages-fork).
-
-You do not need to invent a third guide type. If the work does not fit Solution or Implementation, talk to a maintainer before scaffolding.
 
 ## Use AI clients (Cursor / Grok Build, Claude Code, Codex, and others)
 
