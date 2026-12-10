@@ -5,14 +5,15 @@ permalink: /contributing/
 inline_edit: true
 ---
 
-<p class="guide-types-lead"><strong>Docs as code.</strong> These guides live as markdown in GitHub, the same way software does. You propose a change, preview it on a site built from your fork, and maintainers merge it into the live catalog. No emailed Word files.</p>
-
-<div class="edit-link-wrap edit-link-wrap--quiet">
-  <a href="https://github.com/ansible-tmm/solution-guides/edit/main/{{ page.path }}"
-     target="_blank" class="edit-link">
-    <i class="fas fa-pencil-alt" aria-hidden="true"></i>
-    Edit on GitHub
-  </a>
+<div class="hub-intro-row hub-intro-row--contribute">
+  <p class="guide-types-lead"><strong>Docs as code.</strong> These guides live as markdown in GitHub, the same way software does. You propose a change, preview it on a site built from your fork, and maintainers merge it into the live catalog. No emailed Word files.</p>
+  <div class="edit-link-wrap edit-link-wrap--catalog">
+    <a href="https://github.com/ansible-tmm/solution-guides/edit/main/{{ page.path }}"
+       target="_blank" class="edit-link">
+      <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+      Edit on GitHub
+    </a>
+  </div>
 </div>
 
 <section class="contribute-primary" markdown="1">
