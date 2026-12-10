@@ -312,11 +312,6 @@ details.contribute-details pre.mermaid {
   margin: 0.5rem 0 1rem;
 }
 
-.edit-link-wrap--quiet {
-  text-align: right;
-  margin: 0 0 1.5rem;
-}
-
 .contribute-optional-lead {
   margin: 0.25rem 0 1rem;
   max-width: 52rem;
@@ -970,6 +965,13 @@ table.guide-table-event-sources {
     margin: 0;
     flex-shrink: 0;
   }
+}
+
+// Contribute hub: keep Edit on the same row as the lead so it does not leave
+// a blank full-width band above the first content card.
+.hub-intro-row.hub-intro-row--contribute {
+  margin-bottom: 1rem;
+  max-width: 52rem;
 }
 
 .guide-types-grid {
