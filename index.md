@@ -722,7 +722,7 @@ patternfly: true
             </span>
           </div>
           <div class="pf-v6-c-card__title">
-            <h3 class="pf-v6-c-card__title-text">Change host cryptography from one policy, then prove it</h3>
+            <h3 class="pf-v6-c-card__title-text">PQC Discovery: Crypto Agility Automated</h3>
           </div>
           <div class="pf-v6-c-card__body">
             One discovery job writes a CBOM and a verdict per host. A later job changes the RHEL crypto-policy, restarts sshd, and leaves application algorithm lines untouched where that policy already applies.

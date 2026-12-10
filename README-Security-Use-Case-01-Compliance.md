@@ -21,7 +21,7 @@ Run OpenSCAP against STIG and CIS baselines and audit infrastructure for post-qu
 
 Start from the [Common security automation use cases hub](security-use-cases.md) or the foundational [Security automation with Ansible](README-Security-Automation.md) guide.
 
-**Related catalog depth:** [RHEL 9 STIG and CIS compliance](README-STIG-CIS-compliance.md), [Change host cryptography from one policy, then prove it](README-PQC-Discovery.md)
+**Related catalog depth:** [RHEL 9 STIG and CIS compliance](README-STIG-CIS-compliance.md), [PQC Discovery: Crypto Agility Automated](README-PQC-Discovery.md)
 
 ## Background
 
