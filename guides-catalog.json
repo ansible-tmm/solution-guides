@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-08",
+  "generated": "2026-12-11",
   "base_url": "https://ansible-tmm.github.io/solution-guides",
   "ingestion": {
     "include": [
@@ -256,6 +256,18 @@
       "status": "published",
       "type": "implementation",
       "owner": "nmartins0611",
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Gluware-Network-Automation",
+      "path": "README-Gluware-Network-Automation.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Gluware-Network-Automation",
+      "status": "published",
+      "type": "solution",
+      "owner": "IPvSean",
       "co_owners": [],
       "parent": null,
       "children": [],
@@ -570,18 +582,6 @@
       "status": "wip",
       "type": "solution",
       "owner": null,
-      "co_owners": [],
-      "parent": null,
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Gluware-Network-Automation",
-      "path": "README-Gluware-Network-Automation.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Gluware-Network-Automation",
-      "status": "published",
-      "type": "solution",
-      "owner": "IPvSean",
       "co_owners": [],
       "parent": null,
       "children": [],
