@@ -13,10 +13,6 @@
   }
 </style>
 
-> **Work in Progress.**
->
-> This guide is a draft reformatted from the Gluware Ansible Certified Collection Solution Guide (v1.1, December 2026). Partner logos, Arcade demos, and additional validation detail are expected in a future revision.
-
 <div class="guide-hero-callout guide-hero-partner guide-hero-partner--gluware" role="img" aria-label="Ansible Automation Platform and Gluware">
   <img src="assets/images/logos/aap-ansible-icon.png" alt="" class="guide-hero-callout__icon" width="36" height="36">
   <span class="guide-hero-partner__plus" aria-hidden="true">+</span>
