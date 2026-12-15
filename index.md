@@ -1132,6 +1132,28 @@ patternfly: true
         </div>
       </a>
 
+      <a href="{{ '/README-Exposure-Reporting' | relative_url }}" class="card-link" data-tags="redhat,security,implementation,published">
+        <div class="pf-v6-c-card">
+          <div class="pf-v6-c-card__header card-header--labels">
+            <span class="pf-v6-c-label pf-m-blue">
+              <span class="pf-v6-c-label__content">
+                <i class="fas fa-cogs pf-v6-c-label__icon"></i>
+                Implementation Guide
+              </span>
+            </span>
+            <span class="pf-v6-c-label card-label-track card-label-track--security">
+              <span class="pf-v6-c-label__content">Security</span>
+            </span>
+          </div>
+          <div class="pf-v6-c-card__title">
+            <h3 class="pf-v6-c-card__title-text">Exposure Reporting: Map CVE notifications to inventory</h3>
+          </div>
+          <div class="pf-v6-c-card__body">
+            Query Red Hat Trusted Profile Analyzer for a CVE, match the SBOMs that contain the vulnerable package to Ansible inventory hosts, and publish an exposure report plus a Controller inventory that remediation jobs can target.
+          </div>
+        </div>
+      </a>
+
       <a href="{{ '/README-Compliance-Governance-with-policy' | relative_url }}" class="card-link" data-tags="security,implementation,published">
         <div class="pf-v6-c-card">
           <div class="pf-v6-c-card__header card-header--labels">

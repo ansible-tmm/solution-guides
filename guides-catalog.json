@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-12-11",
+  "generated": "2026-12-15",
   "base_url": "https://ansible-tmm.github.io/solution-guides",
   "ingestion": {
     "include": [
@@ -246,6 +246,18 @@
       "owner": "chadmf",
       "co_owners": [],
       "parent": null,
+      "children": [],
+      "redirects_to": null
+    },
+    {
+      "slug": "README-Exposure-Reporting",
+      "path": "README-Exposure-Reporting.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Exposure-Reporting",
+      "status": "published",
+      "type": "implementation",
+      "owner": "nmartins0611",
+      "co_owners": [],
+      "parent": "README-Security-Automation",
       "children": [],
       "redirects_to": null
     },
@@ -757,7 +769,7 @@
       "parent": null,
       "children": [
         "README-Security-Use-Case-01-Compliance",
-        "README-Security-Use-Case-02-Exposure-Reporting",
+        "README-Exposure-Reporting",
         "README-Security-Use-Case-03-Patching",
         "README-Security-Use-Case-04-Mitigation-Before-Patching",
         "README-Security-Use-Case-05-Hardening-Baselines",
@@ -771,18 +783,6 @@
       "slug": "README-Security-Use-Case-01-Compliance",
       "path": "README-Security-Use-Case-01-Compliance.md",
       "url": "https://ansible-tmm.github.io/solution-guides/README-Security-Use-Case-01-Compliance",
-      "status": "wip",
-      "type": "use-case",
-      "owner": "IPvSean",
-      "co_owners": [],
-      "parent": "README-Security-Automation",
-      "children": [],
-      "redirects_to": null
-    },
-    {
-      "slug": "README-Security-Use-Case-02-Exposure-Reporting",
-      "path": "README-Security-Use-Case-02-Exposure-Reporting.md",
-      "url": "https://ansible-tmm.github.io/solution-guides/README-Security-Use-Case-02-Exposure-Reporting",
       "status": "wip",
       "type": "use-case",
       "owner": "IPvSean",
@@ -982,6 +982,18 @@
       "parent": null,
       "children": [],
       "redirects_to": "README-NetBox-EDA"
+    },
+    {
+      "slug": "README-Security-Use-Case-02-Exposure-Reporting",
+      "path": "README-Security-Use-Case-02-Exposure-Reporting.md",
+      "url": "https://ansible-tmm.github.io/solution-guides/README-Security-Use-Case-02-Exposure-Reporting",
+      "status": "redirect",
+      "type": "redirect",
+      "owner": null,
+      "co_owners": [],
+      "parent": null,
+      "children": [],
+      "redirects_to": "README-Exposure-Reporting"
     },
     {
       "slug": "README-ServiceNow-ITSM",

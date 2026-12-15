@@ -102,7 +102,7 @@ NETWORK_CHILDREN = [
 ]
 SECURITY_CHILDREN = [
     "README-Security-Use-Case-01-Compliance",
-    "README-Security-Use-Case-02-Exposure-Reporting",
+    "README-Exposure-Reporting",  # Implementation Guide; old UC02 path redirects here
     "README-Security-Use-Case-03-Patching",
     "README-Security-Use-Case-04-Mitigation-Before-Patching",
     "README-Security-Use-Case-05-Hardening-Baselines",
