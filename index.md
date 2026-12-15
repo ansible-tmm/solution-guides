@@ -1132,7 +1132,7 @@ patternfly: true
         </div>
       </a>
 
-      <a href="{{ '/README-exposure-reporting' | relative_url }}" class="card-link" data-tags="redhat,security,implementation,published">
+      <a href="{{ '/README-Exposure-Reporting' | relative_url }}" class="card-link" data-tags="redhat,security,implementation,published">
         <div class="pf-v6-c-card">
           <div class="pf-v6-c-card__header card-header--labels">
             <span class="pf-v6-c-label pf-m-blue">

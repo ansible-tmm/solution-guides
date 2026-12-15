@@ -387,7 +387,7 @@ ansible-playbook playbooks/correlate_cve.yml -i inventory/hosts.yml --ask-vault-
   -e cve_id=CVE-1999-0000
 ```
 
-The play fails at task **Confirm CVE exists in RHTPA** with `CVE CVE-1999-0000 not found in RHTPA — upload the advisory first`. Because every host in the first play failed, the publish play does not run. Then check that nothing was created (`CONTROLLER_HOST` and `CONTROLLER_TOKEN` as in Step 4):
+The play fails at task **Confirm CVE exists in RHTPA** with `CVE CVE-1999-0000 not found in RHTPA -- upload the advisory first`. Because every host in the first play failed, the publish play does not run. Then check that nothing was created (`CONTROLLER_HOST` and `CONTROLLER_TOKEN` as in Step 4):
 
 ```bash
 ls /tmp/demo-reports/exposure-report-CVE-1999-0000.json   # No such file or directory
@@ -401,7 +401,7 @@ curl -sk -H "Authorization: Bearer ${CONTROLLER_TOKEN}" \
 | Symptom | Where to look | Fix |
 |---|---|---|
 | `uri` fails with an SSL handshake or "wrong version number" before any HTTP status | `rhtpa_api_endpoint` | Set `http://{{ hostvars['node2']['ansible_host'] }}:8443`. `validate_certs: false` does not fix a server that is not speaking TLS. |
-| `CVE CVE-2026-51234 not found in RHTPA — upload the advisory first` | task **Confirm CVE exists in RHTPA** | The vulnerability query returned `total` 0. Load that CVE's advisory into RHTPA, then re-run. This play does not upload advisories. |
+| `CVE CVE-2026-51234 not found in RHTPA -- upload the advisory first` | task **Confirm CVE exists in RHTPA** | The vulnerability query returned `total` 0. Load that CVE's advisory into RHTPA, then re-run. This play does not upload advisories. |
 | `RHTPA returned 0 SBOMs` | by-package task URL | The play queries `pkg:pypi/cryptography@36.0.1` only. An RPM purl or a different version stays invisible until that URL is edited. |
 | `RHTPA returned 3 SBOMs …` but `Mapped to inventory:` is empty | task **Display RHTPA correlation results** | `items[].name` matched no `ansible_host` in `groups['targets']`. Align the names and re-run. |
 | `groups['targets']` is undefined, or `affected_hosts` is empty while the names look right | inventory for this run | CLI needs `-i inventory/hosts.yml`. In Controller, the job inventory has to be the one that contains `targets`. |

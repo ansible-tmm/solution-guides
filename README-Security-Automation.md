@@ -88,7 +88,7 @@ Eight patterns for customer conversations (from the Security Automation in the A
 
 Security automation can begin from a scheduled compliance scan, a CVE or advisory notification, a SIEM event, a policy gate at deploy time, or a human in Automation controller. The use case describes the **pattern**; the entry point depends on the customer environment.
 
-Each pattern has its own **Security Use Case** page (scaffold today; deepen over time). Pick a row below or open the [Common security automation use cases hub](security-use-cases.md).
+Each pattern has its own **Security Use Case** page (scaffold today; deepen over time). Pick a row below or open the [Common security automation use cases hub](security-use-cases.md). Exposure reporting (2) has graduated to a full Implementation Guide with executable RHTPA correlation, so its strip item opens that guide.
 
 This foundational guide's [workflow](#security-automation-workflow) is a **high-level Detect → Decide → Act → Prove** loop. Open a strip item for the dedicated pattern page.
 
@@ -102,7 +102,7 @@ This foundational guide's [workflow](#security-automation-workflow) is a **high-
   </span>
   <span class="use-case-maturity-chip use-case-maturity-chip--crawl">Crawl</span>
 </a>
-<a class="use-case-strip__item" href="README-exposure-reporting.html">
+<a class="use-case-strip__item" href="README-Exposure-Reporting.html">
   <span class="use-case-strip__num">2</span>
   <span class="use-case-strip__body">
     <span class="use-case-strip__title">Exposure reporting</span>

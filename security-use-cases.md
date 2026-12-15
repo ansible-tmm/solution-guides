@@ -27,7 +27,7 @@ inline_edit: true
 
 | Maturity | Focus | Use cases |
 |----------|--------|-----------|
-| **Crawl** | Assess, report, and patch with trust | [Compliance](README-Security-Use-Case-01-Compliance.md), [Exposure reporting](README-exposure-reporting.md), [Patching](README-Security-Use-Case-03-Patching.md) |
+| **Crawl** | Assess, report, and patch with trust | [Compliance](README-Security-Use-Case-01-Compliance.md), [Exposure reporting](README-Exposure-Reporting.md), [Patching](README-Security-Use-Case-03-Patching.md) |
 | **Walk** | Mitigate, harden, enforce at deploy | [Mitigation before patching](README-Security-Use-Case-04-Mitigation-Before-Patching.md), [Establish hardening baselines](README-Security-Use-Case-05-Hardening-Baselines.md), [Application deployment with Zero Trust](README-Security-Use-Case-06-Zero-Trust-App-Deployment.md) |
 | **Run** | Orchestrate response and end-to-end patch | [Orchestrated incident response](README-Security-Use-Case-07-Orchestrated-Incident-Response.md), [Orchestrated patching across infrastructure](README-Security-Use-Case-08-Orchestrated-Patching.md) |
 
@@ -43,7 +43,7 @@ inline_edit: true
   </span>
   <span class="use-case-maturity-chip use-case-maturity-chip--crawl">Crawl</span>
 </a>
-<a class="use-case-strip__item" href="{{ '/README-exposure-reporting' | relative_url }}">
+<a class="use-case-strip__item" href="{{ '/README-Exposure-Reporting' | relative_url }}">
   <span class="use-case-strip__num">2</span>
   <span class="use-case-strip__body">
     <span class="use-case-strip__title">Exposure reporting</span>
