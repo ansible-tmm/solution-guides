@@ -269,6 +269,12 @@ Examples of tools that can feed EDA directly or via a bus (see [Common AIOps use
 <td>--</td>
 </tr>
 <tr>
+<td><a id="dynatrace"></a><span class="guide-tool-logo-set"><img class="guide-tool-logo guide-tool-logo--light" src="assets/images/logos/dynatrace-logo.svg" alt=""><img class="guide-tool-logo guide-tool-logo--dark" src="assets/images/logos/dynatrace-logo-dark.svg" alt="" aria-hidden="true"></span><strong>Dynatrace</strong></td>
+<td>Dynatrace combines OneAgent auto-instrumentation with a live Smartscape topology, so Davis causal AI resolves a storm of correlated symptoms into a single problem with one root-cause entity. That precision is what makes it a strong EDA trigger: the rulebook receives an identified cause rather than a pile of alerts. Dynatrace can push problems into EDA from a workflow, or EDA can poll the Dynatrace Problems API directly.</td>
+<td><a target="_blank" href="https://console.redhat.com/ansible/automation-hub/collections/published/dynatrace/event_driven_ansible/details">Dynatrace</a></td>
+<td><a href="README-Dynatrace-AIOps.html">Dynatrace AIOps</a></td>
+</tr>
+<tr>
 <td><a id="ibm-instana"></a><span class="guide-tool-logo-set"><img class="guide-tool-logo guide-tool-logo--light" src="assets/images/logos/instana-logo.png" alt=""><img class="guide-tool-logo guide-tool-logo--dark" src="assets/images/logos/instana-logo-dark.png" alt="" aria-hidden="true"></span><strong>IBM Instana</strong></td>
 <td>IBM Instana provides real-time observability across hybrid and multicloud environments with automatic change detection, end-to-end tracing, and context-rich alerts. Its built-in anomaly detection and contextual correlation make it a natural event source for EDA rulebooks -- Instana can trigger automation workflows directly or through a message bus like Kafka.</td>
 <td><a target="_blank" href="https://console.redhat.com/ansible/automation-hub/repo/published/ibm/instana/">Instana</a></td>

@@ -58,7 +58,9 @@ A supported alternative uses **Knative Eventing** (via **OpenShift Serverless**)
 >
 > APIServerSource can deliver CloudEvents to an HTTP endpoint, but Kafka adds a buffering layer that guarantees message delivery even when EDA is not running. For production environments, this durability is critical -- you do not want to miss a cluster change because EDA was temporarily unavailable.
 
-> **Extensibility:** The APIServerSource `resources` list can watch any Kubernetes API resource (Deployments, ConfigMaps, Routes, and more). This guide uses **Namespaces** to serve as a jumping off point as they are easy to observe and validate. More complex implementations can then reuse the same pattern subsequently.
+> **Extensibility:**
+>
+> The APIServerSource `resources` list can watch any Kubernetes API resource (Deployments, ConfigMaps, Routes, and more). This guide uses **Namespaces** to serve as a jumping off point as they are easy to observe and validate. More complex implementations can then reuse the same pattern subsequently.
 
 <h2 id="solution"></h2>
 
@@ -161,7 +163,7 @@ The APIServerSource is configured in `Resource` mode, which sends the full Kuber
 
 An external Kafka instance can be used instead of in-cluster deployment. This guide deploys Kafka on OpenShift for simplicity and reproducibility. Steps for connecting to a remote Kafka instance follow the same KafkaSink and EDA configuration patterns with different bootstrap addresses.
 
-Log in to the OpenShift cluster with elevated access. Create a namespace for Kafka resources:
+Log in to the OpenShift cluster with elevated access. Create a namespace for Kafka resources named `kafka`:
 
 ```yaml
 apiVersion: v1
@@ -170,7 +172,7 @@ metadata:
   name: kafka
 ```
 
-Install the **Streams for Apache Kafka** operator from **OperatorHub** (search for _Streams for Apache Kafka_, install to the `kafka` namespace, stable channel).
+Install the **Streams for Apache Kafka** operator from **OperatorHub** (search for _Streams for Apache Kafka_, install to the `kafka` namespace, stable channel, with the default settings).
 
 **Kafka listener certificate**
 
@@ -182,7 +184,9 @@ oc create secret tls -n kafka kafka-external-cert \
   --key=path/to/key/file
 ```
 
-**Note:** The Private key must be in PEM or PKCS #12 format
+> **Note:**
+>
+> The Private key must be in PEM or PKCS#8 format. If a certificate chain is used for the certificate, it must not contain any duplicate certificates.
 
 Create `KafkaNodePool` resources for the controller and broker components:
 
@@ -273,7 +277,18 @@ spec:
     userOperator: {}
 ```
 
-> **Note:** Match the `version` and `metadataVersion` fields to the Streams for Apache Kafka version installed on your cluster.
+> **Note:**
+>
+> Match the `version` and `metadataVersion` fields to the Streams for Apache Kafka version installed on your cluster.
+
+Wait until the Kafka cluster has been deployed and is running:
+
+```shell
+oc wait kafka/cluster \
+  --for=condition=Ready \
+  --timeout=300s \
+  -n kafka
+```
 
 Create the Kafka topic for OpenShift API resources:
 
@@ -384,10 +399,13 @@ metadata:
   namespace: knative-eventing
 ```
 
-Verify Knative Eventing is ready:
+Wait until Knative Eventing is ready:
 
 ```bash
-oc get knativeeventing knative-eventing -n knative-eventing
+oc wait knativeeventing/knative-eventing \
+  --for=condition=Ready \
+  --timeout=300s \
+  -n knative-eventing
 ```
 
 Enable the KnativeKafka component with the **sink** capability (required for KafkaSink):
@@ -409,10 +427,13 @@ spec:
     enabled: false
 ```
 
-Verify the KnativeKafka resource reports ready before proceeding.
+Wait until the KnativeKafka resource reports ready before proceeding.
 
 ```bash
-oc get knativekafka knative-kafka -n knative-eventing
+oc wait knativekafka/knative-kafka \
+  --for=condition=Ready \
+  --timeout=300s \
+  -n knative-eventing
 ```
 
 ### 3. Create Namespace and RBAC for the OpenShift Serverless and Supporting Components
@@ -464,7 +485,7 @@ roleRef:
 >
 > The ClusterRole above only grants `get`, `list`, and `watch` on Namespace resources -- the minimum required for APIServerSource. Do not use the broad `view` or `edit` ClusterRoles. Use a dedicated ServiceAccount for each APIServerSource.
 
-### 4. Configure KafkaSink to Publish to Kafka
+### 4. Configure the KafkaSink to Publish to Kafka
 
 **Operational Impact:** None -- creates a routing configuration.
 
@@ -506,13 +527,22 @@ spec:
 EOF
 ```
 
-Verify the KafkaSink is ready:
+Wait until the KafkaSink is ready:
 
 ```bash
-oc get kafkasink openshift-resources -n eda-kafka
+oc wait kafkasink/openshift-resources \
+  --for=condition=Ready \
+  --timeout=300s \
+  -n eda-kafka
 ```
 
-The `READY` column should show `True`.
+> **Locating the Kafka bootstrap server**
+>
+> The external address for the Kafka bootstrap server will be referenced several times throughout this document. This resource can be found by executing the following:
+>
+> ```shell
+> oc get kafka cluster -n kafka -o jsonpath='{.status.listeners[?(@.name=="external")].bootstrapServers}' | cut -d: -f1
+> ```
 
 ### 5. Create APIServerSource to Watch Namespaces
 
@@ -539,15 +569,18 @@ spec:
       name: openshift-resources
 ```
 
-Verify the APIServerSource is ready:
+Wait until the APIServerSource is ready:
 
 ```bash
-oc get apiserversource namespace-watcher -n eda-kafka
+oc wait apiserversource/namespace-watcher \
+  --for=condition=Ready \
+  --timeout=300s \
+  -n eda-kafka
 ```
 
-The `READY` column should show `True` and `SINK` should be populated. At this point, any Namespace change on the cluster produces a CloudEvent message in the `openshift-resources` Kafka topic.
+Once the `APIServerSource` is ready, any Namespace change on the cluster produces a CloudEvent message in the `openshift-resources` Kafka topic.
 
-> **Why direct KafkaSink?**
+> **Why use direct KafkaSink?**
 >
 > Routing APIServerSource directly to a KafkaSink is the simplest topology for a single event source. Fewer custom resources means fewer components to troubleshoot.
 
@@ -610,7 +643,7 @@ The `READY` column should show `True` and `SINK` should be populated. At this po
 >       name: openshift-resources
 > ```
 >
-> With this path, change the APIServerSource `sink.ref` to point at the KafkaChannel instead of the KafkaSink.
+> Finally, to enable this path, change the APIServerSource `sink.ref` to point at the KafkaChannel created above instead of the KafkaSink.
 
 ### 6. Configure EDA Resources
 
@@ -719,20 +752,20 @@ Navigate to **Automation Decisions** -> **Infrastructure** -> **Credential** -> 
 | **Name** | `Kafka Cluster` |
 | **Organization** | `Default` |
 | **Credential Type** | `Kafka` |
-| **Host** | `<bootstrap_host>` |
+| **Host** | `<bootstrap_server>` |
 | **Port** | `443` |
 | **Topic** | `openshift-resources` |
 | **Group ID** | `eda-group` |
-| **SASL Protocol** | `SASL_SSL` |
+| **Security Protocol** | `SASL_SSL` |
 | **SASL Mechanism** | `SCRAM-SHA-512` |
 | **SASL Username** | `<eda_username>` |
 | **SASL Password** | `<eda_password>` |
 
-Replace the placeholders with the values associated with the Kafka cluster and associated EDA user.
+Replace the placeholders with the values associated with the Kafka cluster and the associated EDA user.
 
 **Create the EDA rulebook**
 
-Create an Ansible Rulebook called `openshift-namespace-events.yml` in your Git repository to capture events from OpenShift stored in Kafka and trigger a Job Template in Ansible Automation Platform.
+Create an Ansible Rulebook called `rulebooks/openshift-namespace-events.yml` in your Git repository to capture events from OpenShift stored in Kafka and trigger a Job Template in Ansible Automation Platform.
 
 ```yaml
 ---
@@ -814,7 +847,7 @@ Navigate to **Automation Decisions** -> **Projects** -> **Create Project**. Use 
 | **Source control URL** | `<git_repository_url>` |
 | **Source control branch/tag/commit** | `<git_ref>` |
 
-Utilize any of the form fields as appropriate for your git repository.
+Utilize the form fields as appropriate for your git repository. If your repository is not public, create a new **Credential** and associate it with this project.
 
 **Create API Token for EDA Authentication to Automation Controller**
 
@@ -852,7 +885,7 @@ Navigate to **Automation Decisions** -> **Decision Environments** -> **Create de
 | Field | Value |
 |-------|-------|
 | **Name** | `Supported DE` |
-| **Image** | `registry.redhat.io/ansible-automation-platform-26/de-supported-rhel9:latest` |
+| **Image** | `registry.redhat.io/ansible-automation-platform-27/de-supported-rhel9:latest` |
 
 **EDA Rulebook Activation configuration:**
 
@@ -864,11 +897,11 @@ Navigate to **Automation Decisions** -> **Rulebook Activations** -> **Create rul
 |-------|-------|
 | **Name** | `OpenShift Namespace Events` |
 | **Project** | `Ansible Solution Guides` |
-| **Rulebook** | `openshift-namespace-events.yml` |
+| **Rulebook** | `rulebooks/openshift-namespace-events.yml` |
 | **Decision Environment** | `Supported DE` |
-| **Credentials** | <ul><li>`Kafka Cluster \| Kafka`</li><li>`Automation Controller \| Red Hat Ansible Automation Platform`</li></ul> |
-| **Offset** | `earliest` |
+| **Credentials** | `Kafka Cluster \| Kafka`,  `Automation Controller \| Red Hat Ansible Automation Platform` |
 | **Restart Policy** | `Always` |
+| **Log Level** | `Info` |
 | **Rulebook activation enabled?** | Checked |
 
 Once the Rulebook Activation has been created, it will be started. The state of the Rulebook Activation can be seen on the _History_ tab. By selecting the running Rulebook Activation from the History tab, the logs can be viewed. The Rulebook Activation is functioning properly if the following message is displayed:
@@ -915,7 +948,7 @@ Enter the following in the _Create Inventory_ form:
 | **Name** | `localhost` |
 | **Organization** | `Default` |
 
-Create a `localhost` host on the _Hosts_ tab.
+Next, create a _localhost_ host on the _Hosts_ tab by entering `localhost` as the name of the host on the host creation form.
 
 **Create Automation Project**
 
@@ -933,7 +966,7 @@ Enter the following into the create job template form:
 
 | Field | Value |
 |-------|-------|
-| **Name** | `Display OpenShift Namespace Event` |
+| **Name** | `Log Namespace Activity` |
 | **Job type** | `Run` |
 | **Inventory** | `localhost` |
 | **Project** | `Ansible Solution Guides` |
@@ -967,7 +1000,7 @@ oc new-project test-eda-namespace
 
 Verify the pipeline fires:
 
-1. Check the EDA Controller -- the rulebook activation event log should show a received event with type `dev.knative.apiserver.resource.add`.
+1. Check the EDA Controller -- the rulebook activation event log should show that an event was received and triggered the Job Template in Automation Controller (`Log Namespace Activity`).
 2. Check Automation Controller -- a `Log Namespace Activity` job should appear with `event_type: created` and `namespace_name: test-eda-namespace`.
 
 Clean up and verify the deletion event:
@@ -976,14 +1009,18 @@ Clean up and verify the deletion event:
 oc delete project test-eda-namespace
 ```
 
-A second job should appear in AAP with `event_type: deleted`.
+Another job should appear in AAP with `event_type: deleted`.
 
 ### Expected Result
 
-EDA activation log (abbreviated):
+EDA activation log:
 
 ```
-INFO     Namespace event received: dev.knative.apiserver.resource.add - test-eda-namespace
+ansible_rulebook.action.run_job_template - INFO - running job template: Log Namespace Activity, organization: Default
+ansible_rulebook.action.run_job_template - INFO - Job Launched, url: /api/controller/v2/jobs/4/
+ansible_rulebook.shared_job_monitor - INFO - Started shared job monitor loop (cycle #1) - monitoring 1 job(s)
+ansible_rulebook.shared_job_monitor - INFO - Starting shared job monitor loop
+ansible_rulebook.action.helper - INFO - Job template 'Log Namespace Activity' completed successfully (job_id: 4)
 ```
 
 AAP job extra variables:
@@ -1004,6 +1041,10 @@ ok: [localhost] => {
 PLAY RECAP *********************************************************************
 localhost                  : ok=1    changed=0    unreachable=0    failed=0    skipped=0
 ```
+
+> **Seeing Additional Activations?**
+>
+> Even though you only triggered a Namespace creation and deletion event, OpenShift's project controller will perform additional updates to the Namespace resource in the background -- resulting in additional Jobs being triggered in Automation Controller. 
 
 ### Troubleshooting
 
