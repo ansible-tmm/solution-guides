@@ -327,26 +327,23 @@ Created inventory 'affected_hosts-CVE-2026-51234' on Controller with 3 hosts: no
 
 The host list follows the order RHTPA returned, limited to names that matched `ansible_host`.
 
-```bash
-python3 - <<'PY'
-import json
-doc = json.load(open("/tmp/demo-reports/exposure-report-CVE-2026-51234.json"))
-assert doc["cve_id"] == "CVE-2026-51234"
-assert doc["affected_package"] == "python-cryptography"
-assert set(doc["affected_hosts"]) == {"node1", "node3", "node4"}
-assert doc["cvss_base_score"] == 10.0
-assert doc["environment_exposure"]["internet_facing"] is True
-print("control-node report ok", doc["affected_count"])
-PY
-```
+Then confirm the two results in the browser and in Controller. The screenshots below come from a reference-lab run launched with `cve_id=CVE-2026-31419` and `affected_package=kernel`. The hosts still come from the fixed purl query. `kernel` is only the label the report and inventory carry.
 
-`affected_count` prints `3`. In the Controller UI, inventory `affected_hosts-CVE-2026-51234` contains `node1`, `node3`, and `node4`. Each host has `cve_id=CVE-2026-51234`, `affected_package=python-cryptography`, and `ansible_host` copied from the source inventory (`rhel01.nostromo.io`, `rhel03.nostromo.io`, `rhel04.nostromo.io`).
+**Exposure report.** Open `<report_server_url>/exposure-report-<cve_id>.html`. The publish play copies the report there from `templates/exposure_report.html.j2`. The Affected Hosts table lists the inventory names with their `ansible_host`, and SBOM Sources Matched lists the names RHTPA returned:
 
-### Sample output from a lab run
+![Sample CVE exposure report for CVE-2026-31419 showing three affected hosts](assets/images/exposure-report-sample.png)
 
-These samples come from a reference-lab run launched with `cve_id=CVE-2026-31419` and `affected_package=kernel`. The hosts still come from the fixed purl query. `kernel` is only the label the report and inventory carry. The Controller screenshots are from the run itself. The JSON and HTML were rendered with the play's report tasks and template from that run's inputs.
+**Controller inventory.** Under **Infrastructure → Inventories**, `affected_hosts-<cve_id>` exists in organization `Default` with the same host count. The description records the CVE, the package label, the run timestamp, the CVSS constant, and the number of hosts exposed:
 
-The play writes the JSON with `to_nice_json`, so keys are sorted alphabetically:
+![Controller inventory list showing affected_hosts-CVE-2026-31419 with 3 hosts](assets/images/exposure-inventory-list.png)
+
+![Details of inventory affected_hosts-CVE-2026-31419 with total hosts 3](assets/images/exposure-inventory-details.png)
+
+On the **Hosts** tab, each host carries `cve_id`, `affected_package`, and the `ansible_host` copied from the source inventory. Point the remediation job template at this inventory, or prompt for it on launch, so the job runs only against the hosts the SBOMs mapped.
+
+### Sample exposure report (JSON)
+
+The JSON that goes with the screenshots above. This JSON and the report image were rendered with the play's report tasks and template from that run's inputs. The play writes it with `to_nice_json`, so keys are sorted alphabetically:
 
 ```json
 {
@@ -376,18 +373,6 @@ The play writes the JSON with `to_nice_json`, so keys are sorted alphabetically:
 ```
 
 `cvss_base_score`, `internet_facing`, `fix_available`, `recommended_action`, and `remediation_layer` are the play's constants. `production_hosts` is empty because the inventory has no `production` group (see [Background](#background)). `rhtpa_advisory` is the first advisory `document_id` on the RHTPA vulnerability record.
-
-The HTML version, rendered from `templates/exposure_report.html.j2`, is what the publish play copies to `report_web_dir`:
-
-![Sample CVE exposure report for CVE-2026-31419 showing three affected hosts](assets/images/exposure-report-sample.png)
-
-On Controller, the same run creates inventory `affected_hosts-CVE-2026-31419` in organization `Default`. The description records the CVE, the package label, the run timestamp, the CVSS constant, and the host count:
-
-![Controller inventory list showing affected_hosts-CVE-2026-31419 with 3 hosts](assets/images/exposure-inventory-list.png)
-
-![Details of inventory affected_hosts-CVE-2026-31419 with total hosts 3](assets/images/exposure-inventory-details.png)
-
-Point the remediation job template at this inventory, or prompt for it on launch, so the job runs only against the hosts the SBOMs mapped.
 
 ### Failure case: a CVE that is not in RHTPA
 
