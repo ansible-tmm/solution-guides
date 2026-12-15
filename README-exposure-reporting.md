@@ -20,6 +20,10 @@ Run `playbooks/correlate_cve.yml` from <a target="_blank" href="https://github.c
 
 **In scope:** querying RHTPA for a CVE, mapping SBOM names to inventory hosts, writing the exposure report, and creating the Controller inventory. **Out of scope:** installing RHTPA, generating or uploading SBOMs, loading advisories, standing up the report web server, and remediating hosts.
 
+> **Tip:** The same pattern works for containers and applications.
+>
+> This guide maps CVEs to inventory hosts, but RHTPA answers the by-package query for any SBOM it stores, including container images and application builds. If those SBOMs are in RHTPA, the same correlation can tell you which images or applications carry the vulnerable component. Change the join so the SBOM name maps to an image reference or application name instead of `ansible_host`, and feed the result into a rebuild pipeline instead of a host inventory. [Automated vulnerability remediation with Lightwell and Ansible](README-AAP-LightWell-AO.md) shows the application-container rebuild path.
+
 - [Background](#background)
 - [Architecture](#architecture)
 - [Prerequisites](#prerequisites)
