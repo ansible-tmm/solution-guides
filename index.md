@@ -972,7 +972,7 @@ patternfly: true
             </span>
           </div>
           <div class="pf-v6-c-card__title">
-            <h3 class="pf-v6-c-card__title-text">Map CVEs to affected inventory hosts with RHTPA SBOM correlation</h3>
+            <h3 class="pf-v6-c-card__title-text">Exposure Reporting: Map CVE notifications to inventory</h3>
           </div>
           <div class="pf-v6-c-card__body">
             Query Red Hat Trusted Profile Analyzer for a CVE, match the SBOMs that contain the vulnerable package to Ansible inventory hosts, and publish an exposure report plus a Controller inventory that remediation jobs can target.

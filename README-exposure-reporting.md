@@ -1,6 +1,6 @@
 {% raw %}
 <div class="guide-header">
-<h1>Map CVEs to affected inventory hosts with RHTPA SBOM correlation</h1>
+<h1>Exposure Reporting: Map CVE notifications to inventory</h1>
 <span class="guide-type-badge guide-type-badge--implementation"><i class="fas fa-cogs" aria-hidden="true"></i> Implementation Guide</span>
 </div>
 
