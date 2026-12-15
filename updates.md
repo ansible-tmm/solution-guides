@@ -34,7 +34,7 @@ permalink: /updates/
 - [RHEL 9 STIG and CIS compliance scanning with Ansible]({{ "/README-STIG-CIS-compliance" | relative_url }}) -- Publish README-STIG-CIS-compliance.md as implementation guide
 - [Security automation with Ansible]({{ "/README-Security-Automation" | relative_url }}) -- Scaffold foundational Network, Security, and Virtualization guides
 - [Compliance]({{ "/README-Security-Use-Case-01-Compliance" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases
-- [Exposure reporting]({{ "/README-Security-Use-Case-02-Exposure-Reporting" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases
+- [Exposure reporting]({{ "/README-exposure-reporting" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases
 - [Patching]({{ "/README-Security-Use-Case-03-Patching" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases
 - [Mitigation before patching]({{ "/README-Security-Use-Case-04-Mitigation-Before-Patching" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases
 - [Establish hardening baselines]({{ "/README-Security-Use-Case-05-Hardening-Baselines" | relative_url }}) -- Align Security foundational guide with 301 Crawl/Walk/Run use cases

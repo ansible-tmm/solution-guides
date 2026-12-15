@@ -102,11 +102,11 @@ This foundational guide's [workflow](#security-automation-workflow) is a **high-
   </span>
   <span class="use-case-maturity-chip use-case-maturity-chip--crawl">Crawl</span>
 </a>
-<a class="use-case-strip__item" href="README-Security-Use-Case-02-Exposure-Reporting.html">
+<a class="use-case-strip__item" href="README-exposure-reporting.html">
   <span class="use-case-strip__num">2</span>
   <span class="use-case-strip__body">
     <span class="use-case-strip__title">Exposure reporting</span>
-    <span class="use-case-strip__question">How do we turn CVE notifications into SBOM-aware reports for ITSM?</span>
+    <span class="use-case-strip__question">Which inventory hosts does a CVE affect, based on the SBOMs in RHTPA?</span>
   </span>
   <span class="use-case-maturity-chip use-case-maturity-chip--crawl">Crawl</span>
 </a>
