@@ -35,7 +35,7 @@ Every UPDATE and DELETE in PostgreSQL leaves behind a "dead tuple" - the old row
 
 ## Background
 
-This guide was developed and validated in summer 2026 on a Red Hat Scale Lab cluster running AAP 2.6 (Controller 4.7.15) on OpenShift 4.21.19 with a two-node CloudNativePG PostgreSQL 15.10 database. Sized to represent a large enterprise deployment, the environment included approximately 37,000 managed hosts, 40,000 job templates, and a sustained workload of more than 3,000 jobs per hour (~75,000 per day). Database memory configuration matched a tuned production cluster with `shared_buffers=16 GB` and `effective_cache_size=48 GB`.
+This guide was developed and validated in summer 2026 on a Red Hat Scale Lab cluster running AAP 2.6 (Controller 4.7.15) on OpenShift 4.21.19 with a two-node CloudNativePG PostgreSQL 15.10 database. The database was deployed with two PostgreSQL instances; each instance had a **16-core CPU request and limit**, a **16 GiB memory request**, and a **32 GiB memory limit**. Across the two-instance cluster, that is **32 requested CPU cores, 32 GiB requested memory, and 64 GiB of memory limit**. Sized to represent a large enterprise deployment, the environment included approximately 37,000 managed hosts, 40,000 job templates, and a sustained workload of more than 3,000 jobs per hour (~75,000 per day). Database memory configuration matched a tuned production cluster with `shared_buffers=16 GB` and `effective_cache_size=48 GB`.
 
 To simulate what a customer environment looks like without autovacuum tuning, the two highest-churn tables (`main_unifiedjob` and `main_job`) had autovacuum deliberately disabled for four days before measurement began, driving `main_unifiedjob` to 39% dead tuples at the start of the baseline rung. Each of the three tuning rungs ran for approximately 10 hours with bloat state carried forward. Since there were no table resets between rungs, each set of parameters had to recover from real accumulated bloat rather than a freshly vacuumed starting point. Measurements were taken at T=0, 2 hr, 5 hr, 8 hr, and 10 hr within each rung.
 
@@ -467,13 +467,6 @@ Quick reference for metrics, settings, and diagnostic views. Settings show the s
 
 ---
 
-## Related Guides
-
-- [AAP HA/DR on OpenShift with CloudNativePG](https://ansible-tmm.github.io/solution-guides/README-AAP-HA-DR-OpenShift) — the deployment topology this autovacuum tuning applies to
-- [High-Availability AAP with EDB PostgreSQL DR](https://ansible-tmm.github.io/solution-guides/README-EDB) — the EDB variant of the same HA/DR problem
-
----
-
 ## Next Steps
 
 <div class="key-terms-closing">
@@ -482,7 +475,7 @@ Quick reference for metrics, settings, and diagnostic views. Settings show the s
 <li><a href="#overview">Review the decision diagram in Overview</a></li>
 <li><a href="#tuning-path">Follow the tuning path</a> for rung order</li>
 <li><a href="#key-terms">Jump to Key Terms</a> for a parameter lookup</li>
-<li><a href="/">Back to AAP Guides</a></li>
+<li><a href="./">Back to AAP Guides</a></li>
 </ul>
 
 </div>
