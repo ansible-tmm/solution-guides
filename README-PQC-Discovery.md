@@ -400,7 +400,7 @@ rhel01.example.com nist-ir-8547 as of 2026-12-09: allow (milestone now)
 
 A classical certificate can still sit beside verdict `allow`. With a report host, both `curl` commands print `200`. `http://<report-host>:8080/` serves `profile-report.html` because that file is the nginx index.
 
-`update-crypto-policies --show` after a NIST apply:
+These examples show `update-crypto-policies --show` after a NIST apply. The first host started with `DEFAULT:NO-PQ`, the second with `DEFAULT`:
 
 ```text
 # RHEL 10.1 and later, NO-PQ removed
@@ -417,6 +417,54 @@ On RHEL 9.8 and later, and on RHEL 10.1 and later, `sshd -T` includes `mlkem768x
 On any host where `update-crypto-policies` exists, both `test` commands print `no ssh drop-in` and `no nginx snippet`. `nginx -t` is the check only after a snippet was written on a host without crypto-policies.
 
 The next discovery job writes a new CBOM. A classical certificate is still present. Verdict `allow` at today's date still allows gaps the current milestone calls acceptable.
+
+### Field example: RHEL 10.3 after a LEAPP upgrade
+
+One host reported `LEGACY` and OpenSSL `3.5.10` after the upgrade. Without a pre-upgrade policy record, we cannot tell when or why `LEGACY` was selected. These anonymized observations are a discovery baseline, not the expected result of a NIST apply.
+
+| Known service | Observed connection | What to record separately |
+|---|---|---|
+| SSH | Authenticated session negotiated `mlkem768x25519-sha256` | Ed25519 host key and RSA user key were both classical |
+| Cockpit on localhost | TLS 1.3 negotiated `X25519MLKEM768` | Classical RSA-PSS handshake signature. The client could not establish trust in the certificate chain |
+| CUPS on loopback | Classical `X25519` key exchange | Loopback binding limits exposure. This session does not establish which other groups CUPS accepts |
+| Ollama | Plain HTTP | No TLS key exchange on this connection. Check the listener scope before assessing exposure |
+
+**Repeat the checks on known services**
+
+Run locally as an authorized user. Confirm the service assignments and listener addresses first. Skip absent services and substitute the configured ports where needed. Keep verbose logs local; report only the algorithms, authentication outcome, trust result and listener scope.
+
+```bash
+cat /etc/redhat-release
+update-crypto-policies --show
+openssl version
+ss -ltn '( sport = :22 or sport = :9090 or sport = :631 or sport = :11434 )'
+```
+
+For SSH, use an approved account with an already verified `localhost` host key and an authorized user key. Start a fresh connection so the client logs the handshake:
+
+```bash
+ssh -vvv -S none -o BatchMode=yes -o StrictHostKeyChecking=yes \
+  -o ConnectTimeout=5 -o PreferredAuthentications=publickey localhost true
+```
+
+Look for `kex: algorithm: mlkem768x25519-sha256`, `Server host key: ssh-ed25519`, the RSA key on `Server accepts key:` and successful authentication using `publickey`. An offered key or a handshake followed by a denied login is insufficient.
+
+For Cockpit and a CUPS listener configured for direct TLS, inspect the handshake without sending application data. For a known HTTP Ollama listener, request only the version endpoint:
+
+```bash
+timeout 10 openssl s_client -connect 127.0.0.1:9090 -servername localhost \
+  -verify_hostname localhost </dev/null
+timeout 10 openssl s_client -connect 127.0.0.1:631 -servername localhost \
+  -verify_hostname localhost </dev/null
+curl -q --noproxy '*' --max-time 5 -fsS -o /dev/null -w '%{http_code}\n' \
+  http://127.0.0.1:11434/api/version
+```
+
+Read the TLS version, negotiated group or temporary key, peer signature type and `Verify return code` separately. `s_client` normally continues after verification errors. Check the error detail for chain trust versus a hostname mismatch. An HTTP `200` confirms the version request succeeded over HTTP.
+
+**Negotiation versus enforcement.** `sshd -T` describes configuration. A successful handshake shows what one client and server selected. To claim hybrid-only enforcement, also verify that the effective policy excludes classical alternatives and that a compatible classical-only client is rejected for lack of a shared group in a controlled test.
+
+**Advisory versus remediation.** Record the policy, trust and transport findings for the service owners. Compare `LEGACY` with the approved baseline and review the Cockpit trust chain independently. Removing `NO-PQ` does not switch `LEGACY` to `DEFAULT`, repair certificates or enable TLS for Ollama. Use a separate reviewed change for each applicable finding, then repeat the same checks.
 
 ### Revert
 
