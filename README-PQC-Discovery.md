@@ -97,38 +97,22 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 ### Featured Ansible Content Collections
 
-`pqc.ansible` is not published on Automation Hub. Install it from Git. `galaxy.yml` on `main` declares no dependencies. Installing the collection does not install another collection. `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` use `ansible.builtin` and this collection.
+Build the execution environment with the shipped `ee/requirements.yml` **as-is**. It installs `pqc.ansible` from Git and includes all five supporting collections. Keep the full list even when you leave features disabled.
 
-`ee/requirements.yml` is the execution environment for discovery, the verdict, and the crypto-policy change.
+Discovery statically imports `tls_nginx.yml`. On ansible-core 2.18, parsing that file can fail if Ansible cannot resolve `community.crypto.x509_certificate_info`, even with `pqc_collect_nginx_certs: false`. The flag controls task execution, not module resolution.
 
-| Collection | Type | When this guide needs it |
+| Collection | Type | Role in the project |
 |-----------|------|--------------------------|
 | [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change |
-| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld`. Remove this row when `pqc_report_host` is empty |
-
-`ee/requirements-optional.yml` is a catalog. Copy one row into `ee/requirements.yml` for the feature you turn on. Copying the whole file installs every row. This guide leaves those features off.
-
-| Collection | Type | When this guide needs it |
-|-----------|------|--------------------------|
-| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Copy this row only when `pqc_collect_nginx_certs` is true. Leave that variable false. System certificates are read with OpenSSL |
-| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Copy this row for the Windows read-only role, and install `pywinrm`. `playbooks/discover_and_qualify.yml` does not call that role |
-| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Copy this row for Vault roles, and install `hvac`. This guide does not run those roles |
-| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Copy this row for the Vault install path. This guide does not run that path |
+| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld` |
+| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Windows read-only discovery over WinRM also requires `pywinrm` |
+| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Supplies the nginx certificate inspection module used by discovery |
+| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Vault roles also require `hvac` |
+| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Vault installation |
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
 
-Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. On `main`, that requirements file already sets the `pqc.ansible` source to `https://github.com/ansible-tmm/pqc.ansible.git` and leaves `version` at `main`. Keep both. `ansible.posix` is included for the report host. Remove that row when `pqc_report_host` stays empty.
-
-```yaml
----
-collections:
-  - name: pqc.ansible
-    source: https://github.com/ansible-tmm/pqc.ansible.git
-    type: git
-    version: main
-  - name: ansible.posix
-    version: ">=1.5.0"
-```
+From the root of the `pqc.ansible` repository, run the build with `ee/execution-environment.yml`, which reads `ee/requirements.yml`:
 
 ```bash
 ansible-builder build -f ee/execution-environment.yml -t pqc-ansible-ee:latest -v3
@@ -249,7 +233,9 @@ pqc_profiles: nist-ir-8547,nist-ir-8547-high-impact,cnsa-2.0,bsi-tr-02102-1,eu-p
 pqc_collect_nginx_certs: false
 ```
 
-Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset. `pqc_collect_nginx_certs: false` is the role default. Leave it false. System certificates are read with OpenSSL. Set it to true only when nginx certificates should appear in the CBOM, and copy the `community.crypto` row from `ee/requirements-optional.yml` into `ee/requirements.yml` before you rebuild the execution environment.
+Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset.
+
+Leave `pqc_collect_nginx_certs: false` at its default to skip nginx certificate inspection. Discovery still reads system certificates with OpenSSL. Set the flag to `true` to include nginx certificates in the CBOM. The execution environment built in [Prerequisites](#prerequisites) supports both settings.
 
 A host is judged only against profiles whose groups contain it. Any other profile returns `not_applicable`.
 
