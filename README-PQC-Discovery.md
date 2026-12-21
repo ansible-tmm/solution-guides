@@ -97,38 +97,22 @@ There is no supported lab for this collection. Treat a local run as a demonstrat
 
 ### Featured Ansible Content Collections
 
-`pqc.ansible` is not published on Automation Hub. Install it from Git. `galaxy.yml` on `main` declares no dependencies. Installing the collection does not install another collection. `playbooks/discover_and_qualify.yml` and `playbooks/remediate_framework.yml` use `ansible.builtin` and this collection.
+Build the execution environment with the shipped `ee/requirements.yml` **as-is**. It installs `pqc.ansible` from Git and includes all five supporting collections. Keep the full list even when you leave features disabled.
 
-`ee/requirements.yml` is the execution environment for discovery, the verdict, and the crypto-policy change.
+Discovery statically imports `tls_nginx.yml`. On ansible-core 2.18, parsing that file can fail if Ansible cannot resolve `community.crypto.x509_certificate_info`, even with `pqc_collect_nginx_certs: false`. The flag controls task execution, not module resolution.
 
-| Collection | Type | When this guide needs it |
+| Collection | Type | Role in the project |
 |-----------|------|--------------------------|
 | [pqc.ansible](https://github.com/ansible-tmm/pqc.ansible) | Unsupported demonstration | Always. Discovery, the CBOM, the verdict, and the checked change |
-| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld`. Remove this row when `pqc_report_host` is empty |
-
-`ee/requirements-optional.yml` is a catalog. Copy one row into `ee/requirements.yml` for the feature you turn on. Copying the whole file installs every row. This guide leaves those features off.
-
-| Collection | Type | When this guide needs it |
-|-----------|------|--------------------------|
-| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Copy this row only when `pqc_collect_nginx_certs` is true. Leave that variable false. System certificates are read with OpenSSL |
-| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Copy this row for the Windows read-only role, and install `pywinrm`. `playbooks/discover_and_qualify.yml` does not call that role |
-| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Copy this row for Vault roles, and install `hvac`. This guide does not run those roles |
-| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Copy this row for the Vault install path. This guide does not run that path |
+| [ansible.posix](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/posix/) | Certified | The report host opens port 8080 with `ansible.posix.firewalld` |
+| [ansible.windows](https://console.redhat.com/ansible/automation-hub/repo/published/ansible/windows/) | Certified | Windows read-only discovery over WinRM also requires `pywinrm` |
+| [community.crypto](https://console.redhat.com/ansible/automation-hub/repo/published/community/crypto/) | Community | Supplies the nginx certificate inspection module used by discovery |
+| [community.hashi_vault](https://console.redhat.com/ansible/automation-hub/repo/published/community/hashi_vault/) | Community | Vault roles also require `hvac` |
+| [community.general](https://console.redhat.com/ansible/automation-hub/repo/published/community/general/) | Community | Vault installation |
 
 Do not infer certification from the `pqc` namespace. The GitHub README is the contract for what the demonstration will and will not change.
 
-Build the execution environment from `ee/execution-environment.yml`. That file installs the collections in `ee/requirements.yml`. On `main`, that requirements file already sets the `pqc.ansible` source to `https://github.com/ansible-tmm/pqc.ansible.git` and leaves `version` at `main`. Keep both. `ansible.posix` is included for the report host. Remove that row when `pqc_report_host` stays empty.
-
-```yaml
----
-collections:
-  - name: pqc.ansible
-    source: https://github.com/ansible-tmm/pqc.ansible.git
-    type: git
-    version: main
-  - name: ansible.posix
-    version: ">=1.5.0"
-```
+From the root of the `pqc.ansible` repository, run the build with `ee/execution-environment.yml`, which reads `ee/requirements.yml`:
 
 ```bash
 ansible-builder build -f ee/execution-environment.yml -t pqc-ansible-ee:latest -v3
@@ -249,7 +233,9 @@ pqc_profiles: nist-ir-8547,nist-ir-8547-high-impact,cnsa-2.0,bsi-tr-02102-1,eu-p
 pqc_collect_nginx_certs: false
 ```
 
-Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset. `pqc_collect_nginx_certs: false` is the role default. Leave it false. System certificates are read with OpenSSL. Set it to true only when nginx certificates should appear in the CBOM, and copy the `community.crypto` row from `ee/requirements-optional.yml` into `ee/requirements.yml` before you rebuild the execution environment.
+Leave `pqc_report_host` empty to keep the report on the execution node for the life of the job. Set it to the exact inventory hostname of a host that should serve the report. The job prints `http://<that-host>:8080/profile-report.html`. That host is not scanned. Leave `pqc_as_of` empty to judge each profile at the scan date. Set `2036-01-01` only when you intend to see which hosts a later milestone would deny. `pqc_profiles` lists the six profiles shipped with the collection. Pass a shorter comma-separated list to judge a subset.
+
+Leave `pqc_collect_nginx_certs: false` at its default to skip nginx certificate inspection. Discovery still reads system certificates with OpenSSL. Set the flag to `true` to include nginx certificates in the CBOM. The execution environment built in [Prerequisites](#prerequisites) supports both settings.
 
 A host is judged only against profiles whose groups contain it. Any other profile returns `not_applicable`.
 
@@ -400,7 +386,7 @@ rhel01.example.com nist-ir-8547 as of 2026-12-09: allow (milestone now)
 
 A classical certificate can still sit beside verdict `allow`. With a report host, both `curl` commands print `200`. `http://<report-host>:8080/` serves `profile-report.html` because that file is the nginx index.
 
-`update-crypto-policies --show` after a NIST apply:
+These examples show `update-crypto-policies --show` after a NIST apply. The first host started with `DEFAULT:NO-PQ`, the second with `DEFAULT`:
 
 ```text
 # RHEL 10.1 and later, NO-PQ removed
@@ -417,6 +403,54 @@ On RHEL 9.8 and later, and on RHEL 10.1 and later, `sshd -T` includes `mlkem768x
 On any host where `update-crypto-policies` exists, both `test` commands print `no ssh drop-in` and `no nginx snippet`. `nginx -t` is the check only after a snippet was written on a host without crypto-policies.
 
 The next discovery job writes a new CBOM. A classical certificate is still present. Verdict `allow` at today's date still allows gaps the current milestone calls acceptable.
+
+### Field example: RHEL 10.3 after a LEAPP upgrade
+
+One host reported `LEGACY` and OpenSSL `3.5.10` after the upgrade. Without a pre-upgrade policy record, we cannot tell when or why `LEGACY` was selected. These anonymized observations are a discovery baseline, not the expected result of a NIST apply.
+
+| Known service | Observed connection | What to record separately |
+|---|---|---|
+| SSH | Authenticated session negotiated `mlkem768x25519-sha256` | Ed25519 host key and RSA user key were both classical |
+| Cockpit on localhost | TLS 1.3 negotiated `X25519MLKEM768` | Classical RSA-PSS handshake signature. The client could not establish trust in the certificate chain |
+| CUPS on loopback | Classical `X25519` key exchange | Loopback binding limits exposure. This session does not establish which other groups CUPS accepts |
+| Ollama | Plain HTTP | No TLS key exchange on this connection. Check the listener scope before assessing exposure |
+
+**Repeat the checks on known services**
+
+Run locally as an authorized user. Confirm the service assignments and listener addresses first. Skip absent services and substitute the configured ports where needed. Keep verbose logs local; report only the algorithms, authentication outcome, trust result and listener scope.
+
+```bash
+cat /etc/redhat-release
+update-crypto-policies --show
+openssl version
+ss -ltn '( sport = :22 or sport = :9090 or sport = :631 or sport = :11434 )'
+```
+
+For SSH, use an approved account with an already verified `localhost` host key and an authorized user key. Start a fresh connection so the client logs the handshake:
+
+```bash
+ssh -vvv -S none -o BatchMode=yes -o StrictHostKeyChecking=yes \
+  -o ConnectTimeout=5 -o PreferredAuthentications=publickey localhost true
+```
+
+Look for `kex: algorithm: mlkem768x25519-sha256`, `Server host key: ssh-ed25519`, the RSA key on `Server accepts key:` and successful authentication using `publickey`. An offered key or a handshake followed by a denied login is insufficient.
+
+For Cockpit and a CUPS listener configured for direct TLS, inspect the handshake without sending application data. For a known HTTP Ollama listener, request only the version endpoint:
+
+```bash
+timeout 10 openssl s_client -connect 127.0.0.1:9090 -servername localhost \
+  -verify_hostname localhost </dev/null
+timeout 10 openssl s_client -connect 127.0.0.1:631 -servername localhost \
+  -verify_hostname localhost </dev/null
+curl -q --noproxy '*' --max-time 5 -fsS -o /dev/null -w '%{http_code}\n' \
+  http://127.0.0.1:11434/api/version
+```
+
+Read the TLS version, negotiated group or temporary key, peer signature type and `Verify return code` separately. `s_client` normally continues after verification errors. Check the error detail for chain trust versus a hostname mismatch. An HTTP `200` confirms the version request succeeded over HTTP.
+
+**Negotiation versus enforcement.** `sshd -T` describes configuration. A successful handshake shows what one client and server selected. To claim hybrid-only enforcement, also verify that the effective policy excludes classical alternatives and that a compatible classical-only client is rejected for lack of a shared group in a controlled test.
+
+**Advisory versus remediation.** Record the policy, trust and transport findings for the service owners. Compare `LEGACY` with the approved baseline and review the Cockpit trust chain independently. Removing `NO-PQ` does not switch `LEGACY` to `DEFAULT`, repair certificates or enable TLS for Ollama. Use a separate reviewed change for each applicable finding, then repeat the same checks.
 
 ### Revert
 
